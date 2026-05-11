@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+    <title>WorldHack: Protocolo de Respaldo</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: rgba(15,15,15,0.72);
+            --primary: #00ffcc;
+            --primary-soft: rgba(0,255,204,0.15);
+            --danger: #ff0055;
+            --warning: #ffcc00;
+            --text: #ffffff;
+            --border: rgba(255,255,255,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: 
+                radial-gradient(circle at top left, rgba(0,255,204,0.08), transparent 40%),
+                radial-gradient(circle at bottom right, rgba(255,0,85,0.08), transparent 40%),
+                linear-gradient(135deg, #040404 0%, #07111f 100%);
+            color: var(--text);
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            touch-action: none; 
+            overscroll-behavior: none;
+        }
+
+        /* GRID FUTURISTA FONDO */
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* ADVERTENCIA DE ROTACIÓN */
+        #portrait-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+        }
+
+        #portrait-warning h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--danger);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        #portrait-warning p {
+            color: rgba(255,255,255,0.8);
+            line-height: 1.7;
+        }
+
+        @media (orientation: portrait) {
+            #game-container { display: none !important; }
+            #portrait-warning { display: flex; }
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        #game-container {
+            width: 100%;
+            max-width: 1100px;
+            height: 100%;
+            padding: clamp(10px, 2vh, 20px);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* HUD SUPERIOR */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: clamp(10px, 2vh, 15px) clamp(15px, 3vw, 25px);
+            margin-bottom: clamp(10px, 2vh, 20px);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+
+        .hud-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary);
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(0,255,204,0.4);
+        }
+
+        .progress-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .progress-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.9rem, 2vw, 1.2rem);
+            font-weight: bold;
+        }
+
+        /* ZONAS DE JUEGO */
+        .play-area {
+            flex: 1;
+            display: flex;
+            gap: clamp(10px, 2vw, 20px);
+            overflow: hidden;
+        }
+
+        .zone {
+            flex: 1;
+            background: var(--panel);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: clamp(10px, 2vh, 20px);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        .zone-title {
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            margin-bottom: clamp(10px, 2vh, 15px);
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+
+        #local-zone { border-color: rgba(255,0,85,0.3); box-shadow: inset 0 0 30px rgba(255,0,85,0.05); }
+        #local-zone .zone-title { color: var(--danger); }
+
+        #cloud-zone { border-color: rgba(0,255,204,0.3); box-shadow: inset 0 0 30px rgba(0,255,204,0.05); }
+        #cloud-zone .zone-title { color: var(--primary); }
+
+        /* CUADRICULA DE ARCHIVOS */
+        .file-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: clamp(8px, 1.5vw, 15px);
+            align-content: center;
+            justify-content: center;
+        }
+
+        /* ARCHIVOS */
+        .file-node {
+            background: rgba(0,255,204,0.08);
+            border: 2px solid rgba(0,255,204,0.4);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(1.5rem, 4vh, 2.5rem);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.2s ease, background 0.2s ease;
+            box-shadow: 0 0 10px rgba(0,255,204,0.1);
+        }
+
+        .file-node.safe:active {
+            transform: scale(0.9);
+            box-shadow: 0 0 20px rgba(0,255,204,0.6);
+            background: rgba(0,255,204,0.2);
+        }
+
+        .file-node.infected {
+            background: rgba(255,0,85,0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+            box-shadow: 0 0 15px rgba(255,0,85,0.4);
+            animation: glitchShake 0.4s infinite;
+        }
+
+        .file-node.saved {
+            background: rgba(0,255,204,0.2);
+            border-color: var(--primary);
+            cursor: default;
+            animation: popIn 0.3s ease forwards;
+        }
+
+        /* Animaciones */
+        @keyframes glitchShake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-1px, -2px) rotate(-1deg); }
+            50% { transform: translate(-2px, 1px) rotate(1deg); }
+            75% { transform: translate(2px, -1px) rotate(0deg); }
+            100% { transform: translate(1px, 2px) rotate(-1deg); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* PANTALLAS MODALES */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 15px;
+        }
+
+        .hidden { display: none !important; }
+
+        .modal {
+            background: var(--panel);
+            border: 1px solid rgba(0,255,204,0.2);
+            border-radius: 24px;
+            padding: clamp(20px, 4vh, 40px);
+            max-width: 700px;
+            width: 100%;
+            max-height: 95vh;
+            overflow-y: auto;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0,255,204,0.12), 0 30px 80px rgba(0,0,0,0.9);
+        }
+
+        .modal h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            color: var(--primary);
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        .modal p {
+            line-height: 1.7;
+            color: rgba(255,255,255,0.8);
+            font-size: clamp(0.9rem, 2vw, 1.05rem);
+            margin-bottom: 15px;
+        }
+
+        /* BOTONES */
+        .btn-action {
+            width: 100%;
+            height: clamp(45px, 8vh, 60px);
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #00ffcc, #00b3ff);
+            color: #000;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 0 20px rgba(0,255,204,0.25);
+            transition: transform 0.1s ease;
+        }
+
+        .btn-action:active { transform: scale(0.97); }
+
+    </style>
+</head>
+<body>
+
+    <div id="portrait-warning">
+        <h2>GIRA EL DISPOSITIVO</h2>
+        <p>Este módulo táctil requiere orientación horizontal.</p>
+    </div>
+
+    <div id="game-container">
+
+        <div class="hud">
+            <div class="hud-title">WorldHack: Backup Protocol</div>
+            <div class="progress-box">
+                <span style="color: var(--muted);">Archivos Rescatados:</span>
+                <span class="progress-text" id="score-display" style="color: var(--primary);">0 / 6</span>
+            </div>
+        </div>
+
+        <div class="play-area">
+            
+            <div class="zone" id="local-zone">
+                <div class="zone-title">🖥️ SERVIDOR LOCAL (EN PELIGRO)</div>
+                <div class="file-grid" id="local-grid">
+                    </div>
+            </div>
+
+            <div class="zone" id="cloud-zone">
+                <div class="zone-title">☁️ BÓVEDA DE RESPALDO (SEGURA)</div>
+                <div class="file-grid" id="cloud-grid">
+                    </div>
+            </div>
+
+        </div>
+
+        <div class="overlay" id="tutorial-modal">
+            <div class="modal">
+                <h2>Módulo de Backups</h2>
+                <p>
+                    <strong style="color:var(--primary);">¿Qué es un Backup?</strong><br>
+                    Un backup (o copia de seguridad) es un duplicado de tu información más importante guardado en un lugar seguro. Su propósito es poder recuperar tus datos en caso de que el sistema original se dañe o sea atacado.
+                </p>
+                <p>
+                    <strong style="color:var(--danger);">ALERTA:</strong> Un ransomware está encriptando el Servidor Local en tiempo real.
+                </p>
+                <p>
+                    <strong>Tu objetivo:</strong> Toca los archivos <span style="color: var(--primary); font-weight: bold;">LIMPIOS</span> para enviarlos a tu Bóveda en la Nube antes de que el virus los alcance.<br>
+                    <span style="color: var(--danger); font-weight: bold;">¡CUIDADO EXTREMO!</span> Si respaldas un archivo que ya está infectado (en rojo), el virus destruirá toda tu bóveda.
+                </p>
+                <button class="btn-action" onclick="startGame()">INICIAR</button>
+            </div>
+        </div>
+
+        <div class="overlay hidden" id="end-modal">
+            <div class="modal">
+                <h2 id="end-title">---</h2>
+                <p id="end-text">---</p>
+                
+                <button class="btn-action" onclick="exitGame()">SALIR</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const TOTAL_FILES = 12;      
+        const TARGET_SCORE = 6;      
+        const INFECTION_SPEED = 1500; 
+
+        let savedCount = 0;
+        let infectedCount = 0;
+        let isPlaying = false;
+        let infectionTimer = null;
+        let localFiles = []; 
+
+        const icons = ["📄", "📁", "📊", "💻", "🖼️", "🎵", "🔐", "⚙️"];
+
+        const localGrid = document.getElementById('local-grid');
+        const cloudGrid = document.getElementById('cloud-grid');
+        const scoreDisplay = document.getElementById('score-display');
+        const tutorialModal = document.getElementById('tutorial-modal');
+        const endModal = document.getElementById('end-modal');
+        const endTitle = document.getElementById('end-title');
+        const endText = document.getElementById('end-text');
+        const gameContainer = document.getElementById('game-container');
+
+        function initBoard() {
+            localGrid.innerHTML = '';
+            cloudGrid.innerHTML = '';
+            localFiles = [];
+
+            for (let i = 0; i < TOTAL_FILES; i++) {
+                const fileNode = document.createElement('div');
+                fileNode.className = 'file-node safe';
+                fileNode.textContent = icons[Math.floor(Math.random() * icons.length)];
+                
+                fileNode.addEventListener('pointerdown', (e) => {
+                    e.preventDefault(); 
+                    tapFile(fileNode);
+                });
+                
+                localGrid.appendChild(fileNode);
+                localFiles.push(fileNode);
+            }
+        }
+
+        function startGame() {
+            tutorialModal.classList.add('hidden');
+            endModal.classList.add('hidden');
+            
+            savedCount = 0;
+            infectedCount = 0;
+            scoreDisplay.textContent = `0 / ${TARGET_SCORE}`;
+            
+            initBoard();
+            isPlaying = true;
+
+            infectionTimer = setInterval(infectRandomFile, INFECTION_SPEED);
+        }
+
+        function infectRandomFile() {
+            if (!isPlaying) return;
+
+            const cleanFiles = localFiles.filter(f => f.classList.contains('safe'));
+
+            if (cleanFiles.length === 0) {
+                checkEndGameCondition();
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * cleanFiles.length);
+            const targetFile = cleanFiles[randomIndex];
+
+            targetFile.classList.remove('safe');
+            targetFile.classList.add('infected');
+            infectedCount++;
+
+            checkEndGameCondition();
+        }
+
+        function tapFile(fileNode) {
+            if (!isPlaying) return;
+
+            if (fileNode.classList.contains('saved')) return;
+
+            if (fileNode.classList.contains('infected')) {
+                triggerCriticalFailure();
+                return;
+            }
+
+            if (fileNode.classList.contains('safe')) {
+                fileNode.classList.remove('safe');
+                fileNode.classList.add('saved');
+                cloudGrid.appendChild(fileNode);
+                
+                savedCount++;
+                scoreDisplay.textContent = `${savedCount} / ${TARGET_SCORE}`;
+
+                checkEndGameCondition();
+            }
+        }
+
+        function triggerCriticalFailure() {
+            isPlaying = false;
+            clearInterval(infectionTimer);
+
+            gameContainer.style.filter = "hue-rotate(300deg) saturate(3)";
+            
+            setTimeout(() => {
+                gameContainer.style.filter = "none";
+                showEndScreen(false, "CORRUPTED_BACKUP");
+            }, 600);
+        }
+
+        function checkEndGameCondition() {
+            if (!isPlaying) return;
+
+            if (savedCount >= TARGET_SCORE) {
+                isPlaying = false;
+                clearInterval(infectionTimer);
+                showEndScreen(true);
+                return;
+            }
+
+            if ((TOTAL_FILES - infectedCount) < TARGET_SCORE) {
+                isPlaying = false;
+                clearInterval(infectionTimer);
+                showEndScreen(false, "NOT_ENOUGH_DATA");
+            }
+        }
+
+        function showEndScreen(win, reason = "") {
+            endModal.classList.remove('hidden');
+
+            const moraleja = `<br><br><span style="color:var(--warning); font-weight:bold;">Moraleja:</span> Los backups no son mágicos. Si realizas una copia de seguridad de un sistema que ya está comprometido, tu respaldo será inútil. Revisa siempre la integridad de los datos antes de sincronizarlos.`;
+
+            if (win) {
+                endTitle.textContent = "DATOS RESCATADOS";
+                endTitle.style.color = "var(--primary)";
+                endText.innerHTML = `Lograste respaldar la información crítica en la bóveda segura antes de que el servidor colapsara.` + moraleja;
+            } else {
+                endTitle.textContent = "BÓVEDA COMPROMETIDA";
+                endTitle.style.color = "var(--danger)";
+
+                if (reason === "CORRUPTED_BACKUP") {
+                    endText.innerHTML = `¡Respaldaste un archivo infectado! El ransomware se transfirió a tu bóveda a través de la sincronización y destruyó tus copias.` + moraleja;
+                } else {
+                    endText.innerHTML = `El ransomware fue demasiado rápido. No lograste rescatar suficientes datos clave para recuperar el sistema.` + moraleja;
+                }
+            }
+        }
+
+        function exitGame() {
+            window.location.href = "index.html";
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+    <title>WorldHack</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Quantico:ital,wght@0,400;0,700;1,400;1,700&family=Tomorrow:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: rgba(15, 15, 15, 0.72);
+            --primary: #00ffcc;
+            --primary-soft: rgba(0, 255, 204, 0.15);
+            --danger: #ff0055;
+            --warning: #ffcc00;
+            --text: #ffffff;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: background-color .25s ease, border-color .25s ease, transform .2s ease, box-shadow .25s ease, opacity .25s ease;
+        }
+
+        body {
+            font-family: 'PT Sans', sans-serif;
+            background: radial-gradient(circle at top, rgba(0, 255, 204, 0.08), transparent 30%),
+                        radial-gradient(circle at bottom right, rgba(0, 179, 255, 0.08), transparent 25%),
+                        linear-gradient(135deg, #040404 0%, #07111f 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* GRID FUTURISTA */
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* OVERLAY MÓVIL VERTICAL */
+        #portrait-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+        }
+
+        #portrait-warning h2 {
+            font-family: 'Tomorrow', sans-serif;
+            color: var(--danger);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        #portrait-warning p {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.7;
+        }
+
+        @media (orientation: portrait) {
+            #game-container { display: none !important; }
+            #portrait-warning { display: flex; }
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 950px;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* PANELES */
+        .panel {
+            background: var(--panel);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.08), inset 0 0 20px rgba(255, 255, 255, 0.02);
+            animation: fadeUp .5s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 {
+            font-family: 'Tomorrow', sans-serif;
+            font-size: 2.3rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(0, 255, 204, .4);
+        }
+
+        h2 {
+            font-family: 'Tomorrow', sans-serif;
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        p {
+            text-align: center;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        /* BOTONES */
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #00ffcc, #00b3ff);
+            border: none;
+            color: #000;
+            padding: 16px;
+            margin-bottom: 10px;
+            border-radius: 16px;
+            font-family: 'Tomorrow', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.45);
+        }
+
+        .btn:active { transform: scale(.98); }
+
+        /* GAME BOARD */
+        #game-board {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            animation: fadeUp .5s ease;
+        }
+
+        .play-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* DROP ZONE */
+        #assembler-zone {
+            position: relative;
+            min-height: 160px;
+            border-radius: 22px;
+            border: 2px dashed rgba(0, 255, 204, 0.2);
+            background: linear-gradient(rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01)), rgba(255, 255, 255, 0.02);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 0 25px rgba(0, 255, 204, 0.04);
+        }
+
+        #assembler-zone.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.2), inset 0 0 25px rgba(0, 255, 204, 0.08);
+        }
+
+        #assembler-zone::before {
+            content: "SUELTA LOS BLOQUES AQUÍ";
+            position: absolute;
+            color: rgba(255, 255, 255, 0.08);
+            font-size: 1.1rem;
+            font-family: 'Quantico', sans-serif;
+            font-weight: 700;
+            letter-spacing: 3px;
+            pointer-events: none;
+        }
+
+        /* INVENTARIO */
+        #inventory-zone {
+            min-height: 140px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 22px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding: 20px;
+        }
+
+        /* BLOQUES */
+        .drag-block {
+            background: linear-gradient(145deg, #161616, #232323);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 14px 18px;
+            font-family: 'Quantico', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: grab;
+            z-index: 5;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.03);
+            touch-action: none;
+        }
+
+        .drag-block:hover {
+            transform: translateY(-3px) scale(1.03);
+            border-color: var(--primary);
+            box-shadow: 0 0 18px rgba(0, 255, 204, 0.3), 0 10px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .drag-block:active { cursor: grabbing; }
+
+        /* STATUS */
+        .status-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 22px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .status-title {
+            font-family: 'Quantico', sans-serif;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        #security-meter-bg {
+            width: 100%;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        #security-meter-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff0055, #ff9900, #00ffcc);
+            box-shadow: 0 0 12px currentColor;
+            transition: width 0.3s ease;
+        }
+
+        #security-text {
+            text-align: center;
+            font-family: 'Quantico', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* RESULTADO */
+        .result-box {
+            background: rgba(0, 255, 204, 0.06);
+            border-left: 4px solid var(--primary);
+            border-radius: 12px;
+            padding: 18px;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+        }
+
+        /* ANIMACIONES */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* RESPONSIVE */
+        @media (orientation:landscape) and (max-height:650px) {
+            #game-board { flex-direction: row; }
+            .play-area { flex: 3; }
+            .controls-area { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="portrait-warning">
+        <h2>GIRA EL DISPOSITIVO</h2>
+        <p>Juega en orientación horizontal.</p>
+    </div>
+
+    <div id="game-container">
+
+        <div id="tutorial" class="panel">
+            <h2>Módulo de Contraseña Segura</h2>
+            <p>
+                Una contraseña segura protege tus cuentas y tus chismes.<br>
+                Usa mínimo 8 caracteres con letras, números y símbolos.<br>
+                Arrastra los fragmentos para crear una contraseña fuerte antes de que te roben los skins o el TikTok de 3 vistas.
+            </p>
+            <button class="btn" onclick="startGame()">
+                INICIAR
+            </button>
+        </div>
+
+        <div id="game-board" class="hidden">
+            <div class="play-area">
+                <div id="assembler-zone"></div>
+                <div id="inventory-zone"></div>
+            </div>
+
+            <div class="controls-area">
+                <div class="status-panel">
+                    <div class="status-title">MEDIDOR DE FUERZA</div>
+                    <div id="security-meter-bg">
+                        <div id="security-meter-fill"></div>
+                    </div>
+                    <div id="security-text">Vulnerable</div>
+                </div>
+                <br>
+                <button class="btn" onclick="checkPassword()">
+                    Evaluar Seguridad
+                </button>
+            </div>
+        </div>
+
+        <div id="end-screen" class="panel hidden">
+            <h2 id="end-title"></h2>
+            <p id="end-message"></p>
+            <div class="result-box">
+                <strong>Retroalimentación:</strong><br><br>
+                Las frases de contraseña son más seguras que palabras simples. Mezclar símbolos, números y variaciones de mayúsculas hace que sean mucho más difíciles de vulnerar.
+            </div>
+            <button class="btn" onclick="exitGame()">
+                Salir del Juego
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let currentScore = 0;
+
+        const assemblerZone = document.getElementById('assembler-zone');
+        const inventoryZone = document.getElementById('inventory-zone');
+        const meterFill = document.getElementById('security-meter-fill');
+        const meterText = document.getElementById('security-text');
+
+        // Arreglo maestro con variedad de fragmentos (buenas y malas prácticas)
+        const possibleWords = [
+            "Gato", "Admin", "123", "2026", "CyB3r", "N0v@", "!", "_?", "XyZ", "99",
+            "qwerty", "12345", "root", "P@ss", "dragon", "&&", "?!", "0000", "w0rld", "h4ck",
+            "1ntru", "S3cur3", "##"
+        ];
+
+        // Palabras penalizables (minúsculas para la validación)
+        const badWords = ['admin', 'gato', '123', '2026', 'qwerty', 'root', 'dragon', '0000', '12345', 'pass'];
+
+        function initializeBlocks() {
+            // Limpiamos las zonas en caso de que se reinicie el juego
+            inventoryZone.innerHTML = '';
+            assemblerZone.innerHTML = '';
+
+            // Mezclamos el arreglo usando sort y math.random
+            const shuffled = [...possibleWords].sort(() => 0.5 - Math.random());
+            
+            // Tomamos los primeros 10 elementos aleatorios
+            const selectedWords = shuffled.slice(0, 10);
+
+            // Creamos los elementos HTML y les agregamos sus eventos
+            selectedWords.forEach(word => {
+                const block = document.createElement('div');
+                block.className = 'drag-block';
+                block.textContent = word;
+                block.addEventListener('pointerdown', onPointerDown);
+                inventoryZone.appendChild(block);
+            });
+        }
+
+        function startGame() {
+            document.getElementById('tutorial').classList.add('hidden');
+            document.getElementById('game-board').classList.remove('hidden');
+            
+            // Inicializamos los bloques aleatorios al darle Iniciar
+            initializeBlocks();
+            evaluatePassword(); // Resetea la barra por si acaso
+        }
+
+        // DRAG & DROP
+        function onPointerDown(e) {
+            draggedElement = e.target;
+            draggedElement.setPointerCapture(e.pointerId);
+            draggedElement.style.position = 'fixed';
+            draggedElement.style.zIndex = 1000;
+            draggedElement.style.transform = 'scale(1.08)';
+            draggedElement.style.boxShadow = '0 0 30px rgba(0,255,204,0.5)';
+            moveElement(e.clientX, e.clientY);
+            assemblerZone.classList.add('active');
+            draggedElement.addEventListener('pointermove', onPointerMove);
+            draggedElement.addEventListener('pointerup', onPointerUp);
+        }
+
+        function onPointerMove(e) {
+            if (!draggedElement) return;
+            moveElement(e.clientX, e.clientY);
+        }
+
+        function onPointerUp(e) {
+            if (!draggedElement) return;
+            draggedElement.releasePointerCapture(e.pointerId);
+            draggedElement.removeEventListener('pointermove', onPointerMove);
+            draggedElement.removeEventListener('pointerup', onPointerUp);
+            assemblerZone.classList.remove('active');
+            
+            draggedElement.style.position = 'static';
+            draggedElement.style.transform = 'none';
+            draggedElement.style.zIndex = 5;
+            draggedElement.style.boxShadow = '0 6px 14px rgba(0,0,0,0.45)';
+
+            const dropRect = assemblerZone.getBoundingClientRect();
+
+            // Verifica si se soltó dentro de la zona de ensamblaje
+            if (
+                e.clientX >= dropRect.left &&
+                e.clientX <= dropRect.right &&
+                e.clientY >= dropRect.top &&
+                e.clientY <= dropRect.bottom
+            ) {
+                assemblerZone.appendChild(draggedElement);
+            }
+            else {
+                inventoryZone.appendChild(draggedElement);
+            }
+
+            draggedElement = null;
+            evaluatePassword();
+        }
+
+        function moveElement(x, y) {
+            const offsetX = draggedElement.offsetWidth / 2;
+            const offsetY = draggedElement.offsetHeight / 2;
+            draggedElement.style.left = (x - offsetX) + 'px';
+            draggedElement.style.top = (y - offsetY) + 'px';
+        }
+
+        // EVALUACIÓN ACTUALIZADA CON VALIDACIÓN DINÁMICA
+        function evaluatePassword() {
+            const assembledBlocks = assemblerZone.querySelectorAll('.drag-block');
+            let password = "";
+
+            assembledBlocks.forEach(b => {
+                password += b.textContent;
+            });
+
+            currentScore = 0;
+
+            if (password.length === 0) {
+                meterFill.style.width = '0%';
+                meterText.textContent = 'Vacío';
+                meterText.style.color = '#888';
+                return;
+            }
+
+            if (password.length >= 6) currentScore += 30;
+            if (password.length >= 9) currentScore += 25;
+
+            if (/[A-Z]/.test(password) && /[a-z]/.test(password)) currentScore += 15;
+            if (/[0-9]/.test(password)) currentScore += 15;
+            if (/[^A-Za-z0-9]/.test(password)) currentScore += 15;
+
+            const lower = password.toLowerCase();
+
+            // Penalización dinámica verificando el arreglo de palabras malas
+            if (badWords.some(bad => lower.includes(bad))) {
+                currentScore -= 25;
+            }
+
+            currentScore = Math.max(0, Math.min(100, currentScore));
+            meterFill.style.width = currentScore + '%';
+
+            let status = 'Hackeable';
+            let color = 'var(--danger)';
+
+            if (currentScore >= 50) {
+                status = 'Aceptable';
+                color = 'var(--warning)';
+            }
+
+            if (currentScore >= 85) {
+                status = 'Blindado';
+                color = 'var(--primary)';
+            }
+
+            meterText.textContent = status;
+            meterText.style.color = color;
+        }
+
+        function checkPassword() {
+            const assembled = assemblerZone.querySelectorAll('.drag-block');
+            if (assembled.length === 0) return;
+
+            document.getElementById('game-board').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+
+            const title = document.getElementById('end-title');
+            const msg = document.getElementById('end-message');
+
+            if (currentScore >= 85) {
+                title.textContent = 'ACCESO AUTORIZADO';
+                title.style.color = 'var(--primary)';
+                msg.innerHTML = `Tu contraseña alcanzó <strong>${currentScore}%</strong> de seguridad.`;
+            }
+            else {
+                title.textContent = 'SISTEMA COMPROMETIDO';
+                title.style.color = 'var(--danger)';
+                msg.innerHTML = `Tu contraseña solo obtuvo <strong>${currentScore}%</strong> de seguridad.`;
+            }
+        }
+
+        function exitGame() {
+            window.location.href = "index.html";
+        }
+
+    </script>
+
+</body>
+
+</html>

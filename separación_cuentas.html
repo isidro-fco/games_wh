@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WorldHack: Identity Manager</title>
+    <style>
+        /* ========================= */
+        /* WORLDHACK ULTRA CYBER UI */
+        /* ========================= */
+
+        @import url('https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Quantico:wght@400;700&family=Orbitron:wght@500;700;900&display=swap');
+
+        :root {
+            --bg: #030303;
+            --panel: rgba(12, 12, 12, .78);
+            --primary: #00ffcc;
+            --danger: #ff0055;
+            --warning: #ffcc00;
+            --blue: #00b3ff;
+            --text: #ffffff;
+            --muted: rgba(255, 255, 255, .68);
+            --font-main: 'Orbitron', sans-serif;
+            --font-sec: 'Quantico', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background .25s ease, border-color .25s ease, transform .18s ease, box-shadow .25s ease;
+        }
+
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: radial-gradient(circle at top, rgba(0, 255, 204, .12), transparent 30%),
+                        radial-gradient(circle at bottom right, rgba(0, 179, 255, .10), transparent 25%),
+                        linear-gradient(135deg, #020202 0%, #061321 100%);
+            color: var(--text); font-family: 'PT Sans', sans-serif;
+            display: flex; justify-content: center; align-items: center; position: relative;
+        }
+
+        /* GRID BACKGROUND */
+        body::before {
+            content: ""; position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, .03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px);
+            background-size: 38px 38px; mask-image: radial-gradient(circle at center, black 45%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* GLOW BACKGROUND */
+        body::after {
+            content: ""; position: absolute; width: 600px; height: 600px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 255, 204, .08), transparent 70%); filter: blur(40px);
+            animation: pulseGlow 5s ease-in-out infinite; pointer-events: none;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: .5; }
+            50% { transform: scale(1.12); opacity: .9; }
+        }
+
+        /* ROTATE WARNING */
+        #rotate-warning {
+            display: none; position: fixed; inset: 0; background: #000; z-index: 9999; color: white;
+            font-family: var(--font-main); text-align: center; justify-content: center; align-items: center;
+            flex-direction: column; font-size: 1.5rem; letter-spacing: 2px;
+        }
+
+        @media (orientation:portrait) {
+            #rotate-warning { display: flex; }
+            #os-environment { display: none !important; }
+        }
+
+        /* ENVIRONMENT */
+        #os-environment {
+            width: 100%; max-width: 1000px; height: 100%; display: flex; padding: 18px;
+            position: relative; z-index: 2;
+        }
+
+        /* MAIN WINDOW (OCUPA EL 100%) */
+        .os-window {
+            flex: 1; 
+            background: var(--panel); backdrop-filter: blur(16px); border: 1px solid rgba(0, 255, 204, .14);
+            border-radius: 28px; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 0 30px rgba(0, 255, 204, .08), 0 25px 60px rgba(0, 0, 0, .75), inset 0 0 22px rgba(255, 255, 255, .02);
+            position: relative;
+        }
+
+        .os-window::before {
+            content: ""; position: absolute; inset: 0; border-radius: 28px; padding: 1px;
+            background: linear-gradient(135deg, rgba(0, 255, 204, .25), transparent, rgba(0, 179, 255, .15));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; pointer-events: none;
+        }
+
+        .window-header {
+            min-height: 68px; padding: 0 24px; display: flex; align-items: center;
+            font-family: var(--font-main); font-size: 1rem; color: var(--primary); letter-spacing: 2px;
+            border-bottom: 1px solid rgba(0, 255, 204, .08);
+            background: linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .01));
+            text-shadow: 0 0 10px rgba(0, 255, 204, .4);
+        }
+
+        .window-body {
+            flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+        }
+
+        /* GRID PARA LOS SERVICIOS */
+        #services-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 columnas en pantallas grandes */
+            gap: 16px;
+        }
+
+        .service-row {
+            background: linear-gradient(145deg, #121212, #1d1d1d); border: 1px solid rgba(255, 255, 255, .06);
+            border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, .02), 0 10px 25px rgba(0, 0, 0, .35);
+        }
+
+        .service-row:hover { border-color: rgba(0, 255, 204, .2); transform: translateY(-2px); }
+
+        .service-info { display: flex; align-items: center; gap: 14px; font-family: var(--font-main); font-size: .95rem; color: white; }
+        .service-desc { color: var(--muted); font-size: .85rem; margin-left: 42px; line-height: 1.3;}
+        .identity-selector { display: flex; gap: 10px; margin-top: auto; }
+
+        /* BUTTONS */
+        .btn-identity {
+            flex: 1; min-height: 50px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .06);
+            background: linear-gradient(145deg, #101010, #1a1a1a); color: rgba(255, 255, 255, .7);
+            font-family: var(--font-sec); font-size: .75rem; font-weight: 700; cursor: pointer; padding: 8px;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+            box-shadow: inset 0 0 8px rgba(255, 255, 255, .02);
+        }
+
+        .btn-identity:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 0 18px rgba(0, 255, 204, .12); }
+
+        .btn-identity.active-critical {
+            border-color: var(--blue); color: white;
+            background: linear-gradient(180deg, rgba(0, 179, 255, .28), rgba(0, 179, 255, .08));
+            box-shadow: 0 0 22px rgba(0, 179, 255, .18);
+        }
+
+        .btn-identity.active-social {
+            border-color: var(--danger); color: white;
+            background: linear-gradient(180deg, rgba(255, 0, 85, .28), rgba(255, 0, 85, .08));
+            box-shadow: 0 0 22px rgba(255, 0, 85, .18);
+        }
+
+        #btn-simulate {
+            min-height: 62px; border: none; border-radius: 20px; margin-top: 10px;
+            background: linear-gradient(135deg, #00ffcc, #00b3ff); color: #000;
+            font-family: var(--font-main); font-size: 1rem; font-weight: 900; letter-spacing: 2px;
+            text-transform: uppercase; cursor: pointer; box-shadow: 0 0 24px rgba(0, 255, 204, .22);
+            transition: all 0.3s ease;
+        }
+
+        #btn-simulate:hover { transform: translateY(-2px); }
+        #btn-simulate:disabled { opacity: .7; cursor: not-allowed; transform: none; filter: grayscale(0.5); }
+
+        /* OVERLAYS & MODALS */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, .9); backdrop-filter: blur(10px);
+            display: flex; justify-content: center; align-items: center; padding: 20px; z-index: 200;
+        }
+
+        .modal {
+            background: var(--panel); backdrop-filter: blur(16px); border: 1px solid rgba(0, 255, 204, .16);
+            border-radius: 30px; padding: 38px; max-width: 700px; width: 90%; max-height: 95vh;
+            overflow-y: auto; text-align: center; box-shadow: 0 0 40px rgba(0, 255, 204, .1), 0 30px 80px rgba(0, 0, 0, .85);
+        }
+
+        .modal h2 {
+            margin-top: 0; font-family: var(--font-main); font-size: 2rem; color: var(--primary);
+            letter-spacing: 2px; text-shadow: 0 0 18px rgba(0, 255, 204, .35); margin-bottom: 20px;
+        }
+
+        .modal p { color: rgba(255, 255, 255, .82); line-height: 1.6; font-size: 1rem; text-align: left; margin-bottom: 15px;}
+
+        .highlight-box {
+            background: linear-gradient(145deg, rgba(0, 179, 255, .12), rgba(0, 179, 255, .04));
+            border: 1px solid rgba(0, 179, 255, .18); border-left: 4px solid var(--blue);
+            border-radius: 16px; padding: 18px; margin-bottom: 20px; box-shadow: 0 0 18px rgba(0, 179, 255, .08);
+        }
+
+        .moral-box {
+            background: linear-gradient(145deg, rgba(255, 204, 0, .08), rgba(255, 204, 0, .03));
+            border: 1px solid rgba(255, 204, 0, .12); border-left: 4px solid var(--warning);
+            border-radius: 16px; padding: 18px; margin-top: 22px; color: var(--warning);
+            font-weight: 700; text-align: left; line-height: 1.6; box-shadow: 0 0 18px rgba(255, 204, 0, .08);
+        }
+
+        .btn-action {
+            width: 100%; min-height: 64px; margin-top: 24px; border: none; border-radius: 20px;
+            background: linear-gradient(135deg, #00ffcc, #00b3ff); color: #000; font-family: var(--font-main);
+            font-size: 1rem; font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+            cursor: pointer; box-shadow: 0 0 24px rgba(0, 255, 204, .2);
+        }
+
+        .btn-action:hover { transform: translateY(-2px); }
+        .btn-action:active { transform: scale(.97); }
+        .hidden { display: none !important; }
+
+        /* MOBILE OPTIMIZATION */
+        @media (max-width:900px) {
+            #os-environment { padding: 10px; overflow-y: auto; }
+            #services-container { grid-template-columns: 1fr; } /* 1 columna en teléfonos */
+            .btn-identity { font-size: .68rem; flex-direction: column; gap: 4px; padding: 6px;}
+            .service-info { font-size: .85rem; }
+            .modal { padding: 25px; }
+            .modal h2 { font-size: 1.4rem; }
+            .modal p, .highlight-box, .moral-box { font-size: .88rem; padding: 12px;}
+            .btn-action, #btn-simulate { min-height: 54px; font-size: 0.9rem;}
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="rotate-warning">
+        <div>⚠️ GIRA TU DISPOSITIVO</div>
+        <div style="font-size: 0.6em; margin-top: 10px; font-weight: normal;">El entorno requiere modo horizontal.</div>
+    </div>
+
+    <div id="os-environment">
+        <div class="os-window">
+            <div class="window-header">⚙️ Gestor de Identidades Digitales</div>
+            <div class="window-body">
+                <div style="font-size: 1em; margin-bottom: 5px; color: var(--primary);">Asigna un correo a cada aplicación antes de conectarte a la red.</div>
+
+                <div id="services-container">
+                    </div>
+
+                <button id="btn-simulate" disabled onclick="startSimulation()">Guardar y Conectar</button>
+            </div>
+        </div>
+
+        <div class="overlay" id="tutorial-modal">
+            <div class="modal">
+                <h2>Identidades Digitales</h2>
+
+                <div class="highlight-box">
+                    <p style="margin: 0; color: white;">
+                        <strong>¿Por qué separar cuentas?</strong> Imagina que usas la misma llave para la puerta de tu
+                        casa, tu coche y tu caja fuerte. Si un ladrón roba esa única llave, lo pierdes todo. En internet
+                        pasa exactamente lo mismo.
+                    </p>
+                </div>
+
+                <p>
+                    Tienes dos identidades (correos): uno serio para la escuela y tus compras, y otro "basura" o secundario
+                    para juegos y foros de internet.<br><br>
+                    <strong>TUTORIAL:</strong> Toca los botones para asignar un correo a cada aplicación. Cuando
+                    termines, el sistema simulará un hackeo silencioso a una de tus apps de ocio para ver si tus datos importantes sobreviven.
+                </p>
+                <button class="btn-action" onclick="startGame()">INICIAR</button>
+            </div>
+        </div>
+
+        <div class="overlay hidden" id="end-modal">
+            <div class="modal" id="end-box">
+                <h2 id="end-title">---</h2>
+                <p id="end-text">---</p>
+
+                <div class="moral-box" id="moral-text">
+                </div>
+
+                <button class="btn-action" style="background: var(--danger); color: #fff; box-shadow: 0 0 20px rgba(255,0,85,.3);" onclick="exitGame()">SALIR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE SERVICIOS ADAPTADOS ---
+        const identities = {
+            critical: { id: "critical", label: "🎓 alumno.oficial@escuela.edu" },
+            social: { id: "social", label: "👾 gato_zombie99@gmail.com" }
+        };
+
+        const allServices = [
+            // CRÍTICOS
+            { id: "school", icon: "📚", name: "Plataforma Escolar", desc: "Tus tareas, proyectos y calificaciones.", isCritical: true },
+            { id: "cloud", icon: "☁️", name: "Nube (Drive/iCloud)", desc: "Tus fotos privadas y respaldos del celular.", isCritical: true },
+            { id: "store", icon: "💳", name: "Tienda de Apps", desc: "Donde está vinculada la tarjeta de pagos.", isCritical: true },
+            { id: "gaming", icon: "🎮", name: "Cuenta Principal (Xbox/PS)", desc: "Todos los juegos que has comprado.", isCritical: true },
+            { id: "email", icon: "📧", name: "Correo Principal", desc: "El correo con el que recuperas otras contraseñas.", isCritical: true },
+
+            // NO CRÍTICOS / OCIO
+            { id: "mods", icon: "🧟", name: "Página de Mods y Hacks", desc: "Para descargar trucos de videojuegos.", isCritical: false },
+            { id: "filters", icon: "✨", name: "App de Filtros Raros", desc: "Una app gratuita para editar fotos.", isCritical: false },
+            { id: "memes", icon: "📱", name: "Foro de Memes y Chismes", desc: "Página para pasar el rato.", isCritical: false },
+            { id: "pirate", icon: "🏴‍☠️", name: "Servidor Pirata", desc: "Para jugar gratis online sin pagar.", isCritical: false },
+            { id: "music", icon: "🎵", name: "Página de MP3s Gratis", desc: "Para descargar música no oficial.", isCritical: false }
+        ];
+
+        let gameServices = [];
+        let breachedService = null;
+        let userChoices = {};
+
+        // Referencias DOM
+        const servicesContainer = document.getElementById('services-container');
+        const btnSimulate = document.getElementById('btn-simulate');
+        const tutorialModal = document.getElementById('tutorial-modal');
+        const endModal = document.getElementById('end-modal');
+        const endTitle = document.getElementById('end-title');
+        const endText = document.getElementById('end-text');
+        const moralText = document.getElementById('moral-text');
+
+        // Inicializar Interfaz
+        function startGame() {
+            tutorialModal.classList.add('hidden');
+
+            // Selección Aleatoria: 2 críticos y 2 no críticos
+            const criticals = allServices.filter(s => s.isCritical).sort(() => 0.5 - Math.random());
+            const nonCriticals = allServices.filter(s => !s.isCritical).sort(() => 0.5 - Math.random());
+
+            gameServices = [criticals[0], criticals[1], nonCriticals[0], nonCriticals[1]];
+            gameServices.sort(() => 0.5 - Math.random());
+
+            breachedService = nonCriticals[0];
+
+            renderServices();
+        }
+
+        function renderServices() {
+            servicesContainer.innerHTML = '';
+            gameServices.forEach(svc => {
+                const row = document.createElement('div');
+                row.className = 'service-row';
+                row.innerHTML = `
+                    <div class="service-info">
+                        <span>${svc.icon}</span> ${svc.name}
+                    </div>
+                    <div class="service-desc">${svc.desc}</div>
+                    <div class="identity-selector">
+                        <button class="btn-identity" onclick="selectIdentity('${svc.id}', 'critical', this)">${identities.critical.label}</button>
+                        <button class="btn-identity" onclick="selectIdentity('${svc.id}', 'social', this)">${identities.social.label}</button>
+                    </div>
+                `;
+                servicesContainer.appendChild(row);
+            });
+        }
+
+        function selectIdentity(serviceId, identityId, btnElement) {
+            userChoices[serviceId] = identityId;
+
+            const parent = btnElement.parentElement;
+            parent.querySelectorAll('.btn-identity').forEach(b => {
+                b.classList.remove('active-critical', 'active-social');
+            });
+
+            btnElement.classList.add(`active-${identityId}`);
+
+            if (Object.keys(userChoices).length === gameServices.length) {
+                btnSimulate.disabled = false;
+            }
+
+            if (navigator.vibrate) navigator.vibrate(20);
+        }
+
+        // --- SIMULACIÓN EN SEGUNDO PLANO ---
+        function startSimulation() {
+            btnSimulate.disabled = true;
+            btnSimulate.innerHTML = "⏳ SIMULANDO ATAQUE EN LA RED...";
+            
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+            // Simulamos un retraso de 2.5 segundos para crear suspenso
+            setTimeout(() => {
+                const hackerEmail = identities[userChoices[breachedService.id]].label;
+                runCredentialStuffing(hackerEmail);
+            }, 2500);
+        }
+
+        function runCredentialStuffing(hackerEmail) {
+            let criticalDamage = false;
+            let compromisedList = [];
+
+            // Evaluamos todos los servicios (excepto el que fue origen de la brecha)
+            const targets = gameServices.filter(s => s.id !== breachedService.id);
+
+            targets.forEach(svc => {
+                const userEmail = identities[userChoices[svc.id]].label;
+                // Si el correo usado coincide con el hackeado, hay brecha
+                if (userEmail === hackerEmail) {
+                    compromisedList.push(svc.name);
+                    if (svc.isCritical) criticalDamage = true;
+                }
+            });
+
+            if (navigator.vibrate && compromisedList.length > 0) {
+                navigator.vibrate(300);
+            }
+
+            evaluateOutcome(criticalDamage, compromisedList);
+        }
+
+        // --- EVALUACIÓN Y FEEDBACK ---
+        function evaluateOutcome(criticalDamage, compromisedList) {
+            endModal.classList.remove('hidden');
+
+            if (!criticalDamage && compromisedList.length === 0) {
+                // Victoria Perfecta
+                endTitle.textContent = "¡AISLAMIENTO PERFECTO!";
+                endTitle.style.color = "var(--primary)";
+                endText.innerHTML = `Un hacker vulneró la base de datos de <strong>${breachedService.name}</strong> y robó tu correo de ocio.<br><br>Sin embargo, como fuiste inteligente y usaste un correo diferente para tus cuentas principales, el hacker intentó entrar a tus otras aplicaciones y fracasó. <strong>Tus datos reales están completamente a salvo</strong>.`;
+
+                moralText.innerHTML = `LA MORALEJA: Nunca mezcles tu vida importante (escuela, compras) con sitios de ocio (juegos, foros). Si una página dudosa es hackeada, el daño se queda atrapado ahí y no te afecta. ¡Divide y vencerás!`;
+            }
+            else if (!criticalDamage && compromisedList.length > 0) {
+                // Victoria Parcial
+                endTitle.textContent = "DAÑO CONTENIDO";
+                endTitle.style.color = "#eab308"; // Amarillo
+                endText.innerHTML = `Un hacker robó tus credenciales de <strong>${breachedService.name}</strong> y las usó para entrar también a: <em>${compromisedList.join(', ')}</em>.<br><br>Sin embargo, como separaste tus cuentas, no logró acceder a tus aplicaciones más importantes. Tus cuentas principales sobrevivieron.`;
+
+                moralText.innerHTML = `LA MORALEJA: Agrupar tus juegos y foros bajo un correo "basura" o secundario es como darle al ladrón una llave de una caja vacía. Aunque la roben, tus cosas de valor siguen protegidas en otra bóveda.`;
+            }
+            else {
+                // Derrota
+                endTitle.textContent = "PÉRDIDA DE CUENTAS IMPORTANTES";
+                endTitle.style.color = "var(--danger)";
+                endText.innerHTML = `Un hacker vulneró la base de datos de <strong>${breachedService.name}</strong>, robó tu correo y lo probó en todas partes.<br><br>Al usar el mismo correo para sitios dudosos y para tus cuentas personales, el atacante logró acceder a: <strong>${compromisedList.join(', ')}</strong>. Le abriste la puerta de tu información más privada a un cibercriminal.`;
+
+                moralText.innerHTML = `LA MORALEJA: A esto se le llama "Credential Stuffing" (Relleno de Credenciales). Los hackers saben que por pereza usamos el mismo correo para todo. ¡No les hagas el trabajo fácil y separa tus correos!`;
+            }
+        }
+
+        function exitGame() {
+            window.location.href = "index.html"; // O window.close() si prefieres
+        }
+    </script>
+</body>
+
+</html>

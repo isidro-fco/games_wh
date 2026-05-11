@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WorldHack: El Secreto del Cifrado</title>
+    <style>
+        /* ========================= */
+        /* WORLDHACK CYBER STYLE */
+        /* ========================= */
+        :root {
+            --bg: #050505;
+            --panel: rgba(15, 15, 15, .85);
+            --primary: #00ffcc;
+            --danger: #ff0055;
+            --warning: #ffcc00;
+            --text: #ffffff;
+            --font-main: 'Arial Black', Impact, sans-serif;
+            --font-sec: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.2s ease;
+        }
+
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: radial-gradient(circle at center, #111 0%, #000 100%);
+            color: var(--text); font-family: var(--font-sec);
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* ALERTA ROTACIÓN */
+        #rotate-warning {
+            display: none; position: absolute; inset: 0; background: #000; z-index: 9999;
+            color: var(--danger); justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: 40px; font-family: var(--font-main); font-size: 1.5rem;
+        }
+        @media (orientation:portrait) {
+            #rotate-warning { display: flex; }
+            #game-container { display: none !important; }
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        #game-container {
+            width: 100%; max-width: 1000px; height: 100%; display: flex; flex-direction: column; padding: 15px; gap: 15px; position: relative;
+        }
+
+        /* ENCABEZADO */
+        #header-panel {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--danger); padding: 10px 20px; border-radius: 8px; font-family: var(--font-main); text-transform: uppercase; transform: skewX(-5deg); margin: 0 10px;
+        }
+        #header-panel h1 { margin: 0; font-size: 1.2rem; transform: skewX(5deg); color: #000; }
+        #progress-text { transform: skewX(5deg); font-size: 1rem; color: #000; font-weight: bold; }
+
+        /* ÁREA JUGABLE */
+        #play-area { flex: 1.2; display: flex; gap: 20px; }
+
+        /* PANEL DE MISIÓN (IZQUIERDA) */
+        #mission-panel {
+            flex: 1; background: var(--panel); border: 2px solid #333; border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        .file-icon { font-size: 3rem; margin-bottom: 10px; }
+        #data-desc { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; color: var(--primary); }
+        #data-detail { font-size: 0.85rem; color: #888; margin-bottom: 20px; }
+
+        /* PANEL DE SELECCIÓN (DERECHA) */
+        #selection-panel {
+            flex: 1.5; background: var(--panel); border: 2px dashed #444; border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: center; gap: 15px;
+        }
+        .panel-title { text-align: center; font-family: var(--font-main); color: var(--warning); font-size: 0.95rem; margin-bottom: 10px; letter-spacing: 1px; }
+        
+        .protocol-btn {
+            background: #111; border: 2px solid #555; border-radius: 8px; padding: 15px;
+            color: var(--text); font-family: var(--font-main); font-size: 1rem; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; text-transform: uppercase;
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        
+        @media (hover: hover) {
+            .protocol-btn:hover { border-color: var(--primary); background: #1a1a1a; transform: translateX(5px); }
+        }
+        
+        .protocol-btn:active { transform: scale(0.95); }
+        
+        .protocol-btn:disabled { 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+            pointer-events: none; 
+            transform: none !important; 
+        }
+        
+        .port-tag { font-family: var(--font-sec); font-weight: bold; font-size: 0.8rem; color: #000; padding: 4px 8px; border-radius: 4px; }
+        .tag-danger { background: var(--warning); }
+        .tag-safe { background: var(--primary); }
+
+        /* TERMINAL HACKER (ABAJO) */
+        #terminal-panel {
+            flex: 0.8; background: #0a0a0c; border: 1px solid #333; border-left: 4px solid var(--danger); border-radius: 8px;
+            padding: 15px; overflow-y: auto; font-size: 0.9rem; display: flex; flex-direction: column; gap: 5px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+        .log-info { color: #888; }
+        .log-danger { color: var(--danger); font-weight: bold; }
+        .log-success { color: var(--primary); opacity: 0.8; }
+
+        /* PANTALLAS Y MODALES */
+        .screen {
+            position: absolute; inset: 0; background: rgba(0, 0, 0, .95); backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center; text-align: center; padding: 20px; z-index: 100;
+        }
+        .box { background: var(--panel); border: 2px solid var(--primary); border-radius: 16px; padding: 30px; max-width: 700px; box-shadow: 8px 8px 0 var(--primary); }
+        .screen h2 { margin-top: 0; font-family: var(--font-main); font-size: 1.6rem; color: var(--primary); text-transform: uppercase; margin-bottom: 15px; }
+        .screen p { font-size: 0.95rem; line-height: 1.5; color: #ccc; text-align: left; margin-bottom: 20px; }
+        
+        .highlight-box { background: rgba(0, 255, 204, 0.1); border-left: 4px solid var(--primary); padding: 10px; margin-bottom: 20px; }
+        .moral-box { background: rgba(255, 183, 0, 0.1); border-left: 4px solid var(--warning); padding: 15px; margin-top: 20px; color: var(--warning); font-weight: bold; }
+
+        .btn-start {
+            width: 100%; padding: 15px; border: none; border-radius: 8px;
+            background: var(--primary); color: #000; font-family: var(--font-main); font-size: 1.1rem; cursor: pointer; text-transform: uppercase;
+        }
+        .btn-start:active { transform: scale(0.95); }
+        .hidden { display: none !important; }
+
+        /* ANIMACIONES */
+        .error-shake { animation: shake .4s; border-color: var(--danger) !important; background: rgba(255,0,85,0.1) !important; }
+        .success-pulse { animation: pulseGreen .5s; border-color: var(--primary) !important; background: rgba(0,255,204,0.1) !important; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+        @keyframes pulseGreen { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+        /* AJUSTES MÓVIL HORIZONTAL */
+        @media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+            #game-container { padding: 5px; gap: 8px; }
+            #header-panel { padding: 4px 15px; margin: 0 5px; border-radius: 6px; }
+            #header-panel h1 { font-size: 0.9rem; }
+            #play-area { gap: 8px; }
+            #mission-panel, #selection-panel { padding: 10px; border-radius: 8px; }
+            .file-icon { font-size: 1.8rem; margin-bottom: 5px; }
+            #data-desc { font-size: 0.85rem; }
+            #data-detail { font-size: 0.7rem; margin-bottom: 10px; }
+            .panel-title { font-size: 0.75rem; margin-bottom: 5px; }
+            .protocol-btn { padding: 8px 10px; font-size: 0.8rem; border-radius: 6px; }
+            #terminal-panel { padding: 8px; font-size: 0.75rem; border-width: 1px; }
+            .box { padding: 15px 20px; border-radius: 10px; }
+            .screen h2 { font-size: 1.2rem; margin-bottom: 10px; }
+            .screen p { font-size: 0.75rem; line-height: 1.3; margin-bottom: 10px; }
+            .moral-box { padding: 10px; margin-top: 10px; font-size: 0.8rem; }
+            .btn-start { padding: 10px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="rotate-warning">
+        <div>⚠️ GIRA TU DISPOSITIVO</div>
+        <div style="font-size: 0.5em; margin-top: 10px; color: #fff; font-family: monospace;">El juego requiere formato horizontal.</div>
+    </div>
+
+    <div id="game-container">
+
+        <div id="header-panel">
+            <h1><span style="transform: skewX(10deg); display:inline-block;">WorldHack: El Secreto del Cifrado</span></h1>
+            <div id="progress-text"><span style="transform: skewX(10deg); display:inline-block;">NIVEL: 1/4</span></div>
+        </div>
+
+        <div id="play-area">
+            <div id="mission-panel">
+                <div class="file-icon" id="ui-icon">📄</div>
+                <div id="data-desc">Cargando...</div>
+                <div id="data-detail">Preparando envío...</div>
+            </div>
+
+            <div id="selection-panel">
+                <div class="panel-title">¿QUÉ HERRAMIENTA USARÁS?</div>
+                <button class="protocol-btn" id="btn-opt1" onclick="handleSelection(0)">
+                    <span id="txt-opt1">CARGANDO...</span>
+                    <span class="port-tag tag-danger" id="port-opt1">?</span>
+                </button>
+                <button class="protocol-btn" id="btn-opt2" onclick="handleSelection(1)">
+                    <span id="txt-opt2">CARGANDO...</span>
+                    <span class="port-tag tag-safe" id="port-opt2">?</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="terminal-panel">
+            <div class="log-info">>> Iniciando monitoreo de red...</div>
+        </div>
+
+        <div id="tutorial-screen" class="screen">
+            <div class="box">
+                <h2>¿Qué es el Cifrado?</h2>
+                <div class="highlight-box">
+                    <p style="color: var(--primary); margin: 0;"><strong>En pocas palabras:</strong> Es como meter tu mensaje en una caja fuerte con llave antes de lanzarlo al aire. Solo quien tiene la llave puede leerlo.</p>
+                </div>
+                <p>
+                    Cuando estás en un WiFi público (como el de la plaza), tu información vuela por el aire. Un hacker puede "atraparla". <br><br>
+                    <strong>Tu objetivo:</strong> Elige la opción que <strong>CIFRE</strong> tus datos. Si lo haces bien, el hacker solo verá basura. Si lo haces mal, verá tus contraseñas y secretos en texto plano.
+                </p>
+                <button onclick="startGame()" class="btn-start">INICIAR</button>
+            </div>
+        </div>
+
+        <div id="end-screen" class="screen hidden">
+            <div class="box" id="end-box">
+                <h2 id="end-title">ANÁLISIS FINAL</h2>
+                <p id="end-text">Resultado.</p>
+                
+                <div class="moral-box">
+                    LA MORALEJA: "Si no ves el candado (HTTPS) o no usas una VPN en redes públicas, tus datos son tan privados como un grito en medio de la calle. ¡Cifra siempre!"
+                </div>
+                
+                <button onclick="exitGame()" class="btn-start" id="exit-btn" style="background: var(--danger); color: #fff; margin-top: 20px;">SALIR</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Batería ampliada de misiones
+        const allMissions = [
+            {
+                icon: "📱",
+                desc: "Entrar a Instagram",
+                detail: "Estás enviando tu contraseña en un WiFi abierto.",
+                options: [
+                    { name: "Página HTTP (Sin candado)", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Pass: mi_perrito_123" },
+                    { name: "Página HTTPS (Con candado)", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_8f!xZ#9pQ..." }
+                ]
+            },
+            {
+                icon: "💳",
+                desc: "Pagar el Game Pass",
+                detail: "Vas a poner los números de tu tarjeta.",
+                options: [
+                    { name: "Usar una VPN (Túnel)", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_Jk92#bX!..." },
+                    { name: "WiFi directo de la calle", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Tarjeta: 4152... CVV: 123" }
+                ]
+            },
+            {
+                icon: "💬",
+                desc: "Pasar la tarea por chat",
+                detail: "Enviando el archivo 'tarea_final.pdf'.",
+                options: [
+                    { name: "Chat sin cifrado", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Archivo: tarea_final.pdf (Leído)" },
+                    { name: "Chat con cifrado (WhatsApp)", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_xX8912!kL..." }
+                ]
+            },
+            {
+                icon: "📧",
+                desc: "Correo de la Escuela",
+                detail: "Iniciando sesión para mandar un trabajo.",
+                options: [
+                    { name: "Navegador sin candado", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Usuario: alumno@mail | Pass: 1234" },
+                    { name: "App oficial de correo", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_77xYz!p0..." }
+                ]
+            },
+            {
+                icon: "🎮",
+                desc: "Bajar Mods de Minecraft",
+                detail: "Descargando archivos al celular en la plaza.",
+                options: [
+                    { name: "Foro dudoso (HTTP)", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Archivo descargado: malware_oculto.exe" },
+                    { name: "Sitio oficial (HTTPS)", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_d0wnl04d_s3cur3..." }
+                ]
+            },
+            {
+                icon: "☁️",
+                desc: "Subir Fotos a la Nube",
+                detail: "Respaldando tus fotos de las vacaciones.",
+                options: [
+                    { name: "Servidor abierto (FTP)", tag: "Inseguro", tagClass: "tag-danger", secure: false, log: "Foto_vacaciones.jpg interceptada y visible" },
+                    { name: "Nube con candado (HTTPS)", tag: "Seguro", tagClass: "tag-safe", secure: true, log: "enc_img_0991_xZ..." }
+                ]
+            }
+        ];
+
+        let gameMissions = [];
+        let currentStage = 0;
+        let errors = 0;
+        let isProcessing = false;
+
+        const uiIcon = document.getElementById('ui-icon');
+        const dataDesc = document.getElementById('data-desc');
+        const dataDetail = document.getElementById('data-detail');
+        const btnOpt1 = document.getElementById('btn-opt1');
+        const btnOpt2 = document.getElementById('btn-opt2');
+        const txtOpt1 = document.getElementById('txt-opt1');
+        const txtOpt2 = document.getElementById('txt-opt2');
+        const portOpt1 = document.getElementById('port-opt1');
+        const portOpt2 = document.getElementById('port-opt2');
+        const terminalPanel = document.getElementById('terminal-panel');
+        const progressText = document.getElementById('progress-text');
+        const tutorialScreen = document.getElementById('tutorial-screen');
+        const endScreen = document.getElementById('end-screen');
+
+        function startGame() {
+            tutorialScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            currentStage = 0;
+            errors = 0;
+            
+            // Barajar misiones aleatoriamente y seleccionar 4 para esta partida
+            gameMissions = [...allMissions].sort(() => Math.random() - 0.5).slice(0, 4);
+            
+            terminalPanel.innerHTML = '<div class="log-info">>> Hacker monitoreando el WiFi...</div>';
+            loadMission();
+        }
+
+        function loadMission() {
+            if (currentStage >= gameMissions.length) {
+                setTimeout(showEndScreen, 1000);
+                return;
+            }
+            isProcessing = false;
+            const mission = gameMissions[currentStage];
+            progressText.innerHTML = `<span style="transform: skewX(10deg); display:inline-block;">NIVEL: ${currentStage + 1}/${gameMissions.length}</span>`;
+            uiIcon.textContent = mission.icon;
+            dataDesc.textContent = mission.desc;
+            dataDetail.textContent = mission.detail;
+
+            // Barajar el orden de los botones
+            const rand = Math.random() > 0.5 ? [0, 1] : [1, 0];
+            
+            txtOpt1.textContent = mission.options[rand[0]].name;
+            portOpt1.textContent = mission.options[rand[0]].tag;
+            portOpt1.className = `port-tag ${mission.options[rand[0]].tagClass}`;
+            btnOpt1.dataset.secure = mission.options[rand[0]].secure;
+            btnOpt1.dataset.log = mission.options[rand[0]].log;
+
+            txtOpt2.textContent = mission.options[rand[1]].name;
+            portOpt2.textContent = mission.options[rand[1]].tag;
+            portOpt2.className = `port-tag ${mission.options[rand[1]].tagClass}`;
+            btnOpt2.dataset.secure = mission.options[rand[1]].secure;
+            btnOpt2.dataset.log = mission.options[rand[1]].log;
+
+            btnOpt1.disabled = false; btnOpt2.disabled = false;
+            btnOpt1.classList.remove('success-pulse', 'error-shake');
+            btnOpt2.classList.remove('success-pulse', 'error-shake');
+        }
+
+        function handleSelection(btnIndex) {
+            if (isProcessing) return;
+            isProcessing = true;
+
+            const selectedBtn = btnIndex === 0 ? btnOpt1 : btnOpt2;
+            const isSecure = selectedBtn.dataset.secure === "true";
+            const logMsg = selectedBtn.dataset.log;
+
+            btnOpt1.disabled = true; btnOpt2.disabled = true;
+
+            logTerminal(`>> Interceptando datos en el aire...`, "log-info");
+
+            setTimeout(() => {
+                if (isSecure) {
+                    selectedBtn.classList.add('success-pulse');
+                    if (navigator.vibrate) navigator.vibrate(50);
+                    logTerminal(`[!] Hacker capturó: ${logMsg}`, "log-success");
+                    logTerminal(`[X] ¡Fallo! Los datos están cifrados. No sirven de nada.`, "log-info");
+                } else {
+                    errors++;
+                    selectedBtn.classList.add('error-shake');
+                    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                    logTerminal(`[!] Hacker capturó: "${logMsg}"`, "log-danger");
+                    logTerminal(`[$$$] ¡Éxito! Datos robados y listos para usar.`, "log-danger");
+                }
+                currentStage++;
+                setTimeout(loadMission, 2000);
+            }, 800);
+        }
+
+        function logTerminal(text, className) {
+            const line = document.createElement('div');
+            line.className = className;
+            line.textContent = text;
+            terminalPanel.appendChild(line);
+            terminalPanel.scrollTop = terminalPanel.scrollHeight;
+        }
+
+        function showEndScreen() {
+            endScreen.classList.remove('hidden');
+            const endText = document.getElementById('end-text');
+            const endTitle = document.getElementById('end-title');
+
+            if (errors === 0) {
+                endTitle.textContent = "¡ERES UN EXPERTO!";
+                endTitle.style.color = "var(--primary)";
+                endText.innerHTML = "¡Impresionante! Usaste el cifrado en todas tus acciones. El hacker se quedó con las manos vacías porque tus datos siempre estuvieron protegidos por un código secreto.";
+            } else {
+                endTitle.textContent = "¡CUIDADO CON TUS DATOS!";
+                endTitle.style.color = "var(--danger)";
+                endText.innerHTML = `Le regalaste información al hacker <b>${errors}</b> veces durante la simulación. Recuerda: en Internet, si no hay cifrado, no hay privacidad.`;
+            }
+        }
+
+        function exitGame() {
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>WorldHack - MFA Defender</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Quantico:wght@400;700&family=Tomorrow:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --bg:#050505;
+    --panel:rgba(15,15,15,.72);
+    --primary:#00ffcc;
+    --primary-soft:rgba(0,255,204,.15);
+    --danger:#ff0055;
+    --warning:#ffcc00;
+    --text:#ffffff;
+    --muted:rgba(255,255,255,.7);
+    --border:rgba(255,255,255,.08);
+    --shadow:0 25px 60px rgba(0,0,0,.65);
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+}
+
+html, body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    font-family:'PT Sans',sans-serif;
+    color:var(--text);
+    background:
+    radial-gradient(circle at top, rgba(0,255,204,.08), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(0,179,255,.08), transparent 25%),
+    linear-gradient(135deg,#040404 0%,#07111f 100%);
+    touch-action:none;
+    overscroll-behavior:none;
+}
+
+body{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+}
+
+body::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size:40px 40px;
+    mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+    pointer-events:none;
+}
+
+#rotate-warning{
+    display:none;
+    position:absolute;
+    inset:0;
+    background:#000;
+    z-index:9999;
+    color:white;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    text-align:center;
+    padding:40px;
+}
+
+#rotate-warning .title{
+    color:var(--danger);
+    font-family:'Tomorrow',sans-serif;
+    font-size:2rem;
+    font-weight:700;
+    margin-bottom:15px;
+    letter-spacing:2px;
+}
+
+@media (orientation: portrait){
+    #rotate-warning{ display:flex; }
+    #game-environment{ display:none !important; }
+}
+
+#game-environment{
+    width:100%;
+    max-width:1400px;
+    height:100%;
+    display:flex;
+    gap:20px;
+    padding:20px;
+    align-items:center;
+    justify-content:center;
+}
+
+#desktop-view{
+    flex:1.2;
+    height:95%;
+    max-height:700px;
+    background:var(--panel);
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(0,255,204,.2);
+    border-radius:24px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:
+    0 0 25px rgba(0,255,204,.08),
+    inset 0 0 20px rgba(255,255,255,.02);
+}
+
+.desktop-header{
+    height:clamp(45px, 10vh, 65px);
+    background:rgba(255,255,255,.02);
+    border-bottom:1px solid rgba(0,255,204,.15);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 clamp(10px, 3vw, 28px);
+    font-weight:700;
+    font-family:'Tomorrow',sans-serif;
+    flex-shrink:0;
+}
+
+.header-title{
+    color:var(--primary);
+    text-shadow:0 0 12px rgba(0,255,204,.4);
+    font-size:clamp(0.8rem, 2vw, 1rem);
+    white-space: nowrap;
+}
+
+.timer-display{
+    color:var(--danger);
+    font-family:'Quantico',sans-serif;
+    font-size:clamp(0.9rem, 2vw, 1.1rem);
+    background:rgba(255,0,85,.08);
+    padding:clamp(4px, 1vh, 6px) clamp(8px, 2vw, 12px);
+    border-radius:12px;
+    border:1px solid rgba(255,0,85,.25);
+    white-space: nowrap;
+}
+
+.level-text{
+    color:rgba(255,255,255,.7);
+    font-size:clamp(0.8rem, 2vw, 1rem);
+    white-space: nowrap;
+}
+
+.desktop-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:clamp(10px, 3vh, 20px);
+}
+
+.spinner{
+    width:clamp(30px, 8vh, 55px);
+    height:clamp(30px, 8vh, 55px);
+    border-radius:50%;
+    border:clamp(2px, 0.5vh, 4px) solid rgba(255,255,255,.08);
+    border-top:clamp(2px, 0.5vh, 4px) solid var(--primary);
+    animation:spin 1s linear infinite;
+    margin-bottom:clamp(10px, 2vh, 20px);
+    box-shadow:0 0 15px rgba(0,255,204,.3);
+}
+
+@keyframes spin{
+    to{ transform:rotate(360deg); }
+}
+
+.main-title{
+    font-size:clamp(1rem, 4vh, 1.8rem);
+    font-weight:800;
+    color:var(--primary);
+    margin-bottom:clamp(5px, 1vh, 10px);
+    font-family:'Tomorrow',sans-serif;
+    text-shadow:0 0 15px rgba(0,255,204,.4);
+}
+
+.main-sub{
+    max-width:550px;
+    font-size:clamp(0.75rem, 2vh, 1rem);
+    line-height:1.4;
+    color:var(--muted);
+}
+
+.auth-target-number{
+    margin-top:clamp(10px, 3vh, 20px);
+    padding:clamp(10px, 3vh, 25px) clamp(20px, 5vw, 45px);
+    border-radius:24px;
+    font-size:clamp(2.5rem, 12vh, 5rem);
+    font-weight:800;
+    color:white;
+    letter-spacing:5px;
+    background:linear-gradient(145deg,#161616,#232323);
+    border:1px solid rgba(0,255,204,.25);
+    text-shadow:0 0 18px rgba(0,255,204,.6);
+    box-shadow:
+    inset 0 0 12px rgba(255,255,255,.03),
+    0 0 25px rgba(0,255,204,.12);
+}
+
+.location{
+    margin-top:clamp(10px, 2vh, 20px);
+    color:rgba(255,255,255,.6);
+    font-size:clamp(0.75rem, 2vh, 1rem);
+}
+
+#mobile-view{
+    flex:.8;
+    height:95%;
+    max-height:700px;
+    background:#000;
+    border:clamp(6px, 1.5vw, 10px) solid #1d1d1d;
+    border-radius:clamp(20px, 4vw, 38px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    position:relative;
+    box-shadow:0 25px 70px rgba(0,0,0,.85);
+}
+
+#mobile-view::before{
+    content:"";
+    position:absolute;
+    top:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:40%;
+    height:clamp(12px, 3vh, 20px);
+    background:#1d1d1d;
+    border-bottom-left-radius:15px;
+    border-bottom-right-radius:15px;
+    z-index:5;
+}
+
+.mobile-header{
+    height:clamp(40px, 8vh, 60px);
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:clamp(6px, 1.5vh, 12px);
+    color:var(--primary);
+    font-family:'Tomorrow',sans-serif;
+    font-size:clamp(0.75rem, 2vh, 1rem);
+    border-bottom:1px solid rgba(0,255,204,.15);
+    flex-shrink:0;
+}
+
+.mobile-body{
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+    padding:clamp(10px, 2vh, 15px);
+}
+
+.push-notification{
+    width:100%;
+    max-width:350px;
+    background:rgba(15,15,15,.95);
+    border:1px solid rgba(0,255,204,.15);
+    border-radius:clamp(16px, 3vw, 24px);
+    padding:clamp(12px, 3vh, 24px);
+    position:absolute;
+    transform:translateY(20px) scale(.97);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+}
+
+.push-notification.active{
+    opacity:1;
+    transform:translateY(0) scale(1);
+    pointer-events:auto;
+    box-shadow:
+    0 0 25px rgba(0,255,204,.12),
+    0 20px 60px rgba(0,0,0,.9);
+}
+
+.push-header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:clamp(8px, 2vh, 15px);
+    color:white;
+    font-weight:700;
+    font-size:clamp(0.8rem, 2vh, 1rem);
+}
+
+.push-app-icon{
+    width:clamp(30px, 7vh, 50px);
+    height:clamp(30px, 7vh, 50px);
+    border-radius:clamp(10px, 2vh, 14px);
+    background:linear-gradient(135deg,#00ffcc,#00b3ff);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Tomorrow',sans-serif;
+    font-weight:700;
+    color:#000;
+    font-size:clamp(0.8rem, 2vh, 1.1rem);
+    box-shadow:0 0 20px rgba(0,255,204,.35);
+}
+
+.push-details{
+    color:#d5d5d5;
+    line-height:1.4;
+    margin-bottom:clamp(8px, 2vh, 15px);
+    font-size:clamp(0.75rem, 2vh, 0.95rem);
+}
+
+.push-number{
+    text-align:center;
+    font-size:clamp(2rem, 8vh, 3rem);
+    font-weight:800;
+    letter-spacing:5px;
+    color:white;
+    margin-bottom:clamp(10px, 2vh, 18px);
+    text-shadow:0 0 12px rgba(0,255,204,.4);
+}
+
+.push-actions{
+    display:flex;
+    gap:10px;
+}
+
+.btn-auth{
+    flex:1;
+    height:clamp(40px, 8vh, 52px);
+    border:none;
+    border-radius:clamp(12px, 2vw, 16px);
+    font-family:'Tomorrow',sans-serif;
+    font-size:clamp(0.75rem, 2vh, 0.9rem);
+    font-weight:700;
+    cursor:pointer;
+    transition:.2s ease;
+}
+
+.btn-auth:active{
+    transform:scale(.96);
+}
+
+.btn-deny{
+    background:linear-gradient(180deg,#ff3d7a,#ff0055);
+    color:white;
+}
+
+.btn-approve{
+    background:linear-gradient(180deg,#00ffcc,#00b3ff);
+    color:#000;
+}
+
+.overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.85);
+    backdrop-filter:blur(8px);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:100;
+    padding:15px;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.modal{
+    background:var(--panel);
+    border:1px solid rgba(0,255,204,.2);
+    border-radius:24px;
+    padding:clamp(20px, 4vh, 35px);
+    max-width:700px;
+    width:100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow:
+    0 0 40px rgba(0,255,204,.12),
+    0 30px 80px rgba(0,0,0,.9);
+}
+
+.modal h2{
+    font-size:clamp(1.5rem, 4vh, 2rem);
+    font-family:'Tomorrow',sans-serif;
+    color:var(--primary);
+    text-align:center;
+    margin-bottom:clamp(10px, 2vh, 20px);
+}
+
+.modal p{
+    line-height:1.6;
+    color:rgba(255,255,255,.8);
+    text-align:center;
+    font-size:clamp(0.85rem, 2vh, 1rem);
+}
+
+.btn-action{
+    width:100%;
+    height:clamp(45px, 8vh, 58px);
+    border:none;
+    border-radius:16px;
+    background:linear-gradient(135deg,#00ffcc,#00b3ff);
+    color:#000;
+    font-size:clamp(0.9rem, 2vh, 1rem);
+    font-weight:800;
+    cursor:pointer;
+    margin-top:clamp(15px, 3vh, 25px);
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-family:'Tomorrow',sans-serif;
+    box-shadow:0 0 20px rgba(0,255,204,.25);
+}
+
+.btn-action:hover{
+    transform:translateY(-2px);
+}
+
+.glitch-screen{
+    animation:glitch .15s infinite;
+    filter:hue-rotate(310deg) saturate(3);
+}
+
+@keyframes glitch{
+    0%{ transform:translate(2px,0); }
+    50%{ transform:translate(-2px,1px); }
+    100%{ transform:translate(0,0); }
+}
+
+/* MEDIA QUERY ESTRICTA PARA MÓVILES EN HORIZONTAL */
+@media (max-width: 950px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
+    #game-environment { padding: 5px; gap: 10px; }
+    
+    .main-sub { display: none; } /* Ocultamos el subtitulo para ganar espacio vertical vital */
+    
+    .desktop-header { height: 40px; }
+    .mobile-header { height: 35px; padding-bottom: 5px; }
+    
+    .auth-target-number { padding: 10px 20px; }
+    
+    .push-notification { padding: 10px 15px; }
+    .push-header { margin-bottom: 5px; }
+    .push-details { margin-bottom: 5px; }
+    .push-number { margin-bottom: 10px; }
+    
+    .modal { padding: 15px 20px; }
+    .btn-action { margin-top: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="rotate-warning">
+    <div class="title">GIRA TU DISPOSITIVO</div>
+    <div>Juega en orientación horizontal.</div>
+</div>
+
+<div id="game-environment">
+
+    <div id="desktop-view">
+        <div class="desktop-header">
+            <span class="header-title">WORLDHACK</span>
+
+            <div class="timer-display">
+                <span id="time-left">60</span>s
+            </div>
+
+            <span class="level-text">
+                Nivel <span id="level-display">1</span>/3
+            </span>
+        </div>
+
+        <div class="desktop-body">
+            <div class="spinner"></div>
+
+            <div class="main-title">
+                VERIFICACIÓN 2FA
+            </div>
+
+            <div class="main-sub">
+                Compara el número mostrado con el del celular.<br>
+                Aprueba únicamente el correcto.
+            </div>
+
+            <div class="auth-target-number" id="target-number">
+                --
+            </div>
+
+            <div class="location">
+                Ubicación: Ensenada, Baja California
+            </div>
+        </div>
+    </div>
+
+    <div id="mobile-view">
+        <div class="mobile-header">
+            AUTHENTICATOR
+        </div>
+
+        <div class="mobile-body">
+
+            <div class="push-notification" id="push-card">
+
+                <div class="push-header">
+                    <div class="push-app-icon">W</div>
+                    <div>WorldHack Cloud</div>
+                </div>
+
+                <div class="push-details">
+                    Intento de inicio de sesión detectado.<br>
+                    <strong id="push-location">Moscú, RU</strong>
+                </div>
+
+                <div class="push-number" id="push-number">
+                    --
+                </div>
+
+                <div class="push-actions">
+                    <button class="btn-auth btn-deny" onclick="handleResponse(false)">
+                        DENEGAR
+                    </button>
+
+                    <button class="btn-auth btn-approve" onclick="handleResponse(true)">
+                        APROBAR
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="overlay" id="tutorial-modal">
+        <div class="modal">
+
+            <h2>Módulo de Autenticación de Dos Factores</h2>
+
+            <p>
+                <strong style="color:var(--primary);">¿Qué es el 2FA?</strong><br>
+                La Autenticación de Dos Factores (2FA) es una capa extra de seguridad que requiere no solo tu contraseña, sino una confirmación directa desde tu celular para verificar tu identidad.<br>
+
+                Un atacante robó tu contraseña y ahora intenta entrar a tu cuenta. Te bombardeará con solicitudes falsas esperando que apruebes una por error.<br><br>
+
+                Compara el número de la computadora con el del celular.<br>
+
+                <span style="color:var(--danger);font-weight:bold;">
+                    DENIEGA
+                </span>
+                las solicitudes falsas.
+
+                <br>
+
+                <span style="color:var(--primary);font-weight:bold;">
+                    APRUEBA
+                </span>
+                únicamente la correcta.
+            </p>
+
+            <button class="btn-action" onclick="startGame()">
+                INICIAR
+            </button>
+
+        </div>
+    </div>
+
+    <div class="overlay hidden" id="end-modal">
+
+        <div class="modal">
+
+            <h2 id="end-title">---</h2>
+
+            <p id="end-text">---</p>
+
+            <button class="btn-action" onclick="exitGame()">
+                SALIR
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+let currentLevelIndex = 0;
+let currentRequestQueue = [];
+let isAnimating = false;
+let isGameOver = false;
+let timeLeft = 60;
+let timerId = null;
+
+const fakeLocations = [
+    "Moscú, RU",
+    "Beijing, CN",
+    "Hong Kong, HK",
+    "París, FR",
+    "Kiev, UA"
+];
+
+const realLocation = "Ensenada, BC";
+
+function generateRandomLevelData(index){
+
+    const target = Math.floor(Math.random() * 90 + 10).toString();
+
+    const requests = [];
+
+    const fakeCount = 2 + index;
+
+    for(let i = 0; i < fakeCount; i++){
+
+        let fakeCode;
+
+        do{
+            fakeCode = Math.floor(Math.random() * 90 + 10).toString();
+        }
+        while(fakeCode === target);
+
+        requests.push({
+            code: fakeCode,
+            loc: fakeLocations[Math.floor(Math.random() * fakeLocations.length)],
+            isReal: false
+        });
+    }
+
+    requests.push({
+        code: target,
+        loc: realLocation,
+        isReal: true
+    });
+
+    for(let i = requests.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [requests[i], requests[j]] = [requests[j], requests[i]];
+    }
+
+    return {
+        targetCode: target,
+        requests: requests
+    };
+}
+
+function startGame(){
+
+    document.getElementById('tutorial-modal')
+    .classList.add('hidden');
+
+    currentLevelIndex = 0;
+    timeLeft = 60;
+    isGameOver = false;
+
+    document.getElementById('time-left').textContent = timeLeft;
+
+    if(timerId) clearInterval(timerId);
+
+    timerId = setInterval(() => {
+
+        if(isGameOver) return;
+
+        timeLeft--;
+
+        document.getElementById('time-left')
+        .textContent = timeLeft;
+
+        if(timeLeft <= 0){
+            endGame(false, "TIMEOUT");
+        }
+
+    }, 1000);
+
+    loadLevel();
+}
+
+function loadLevel(){
+
+    if(currentLevelIndex >= 3){
+        endGame(true);
+        return;
+    }
+
+    const levelData = generateRandomLevelData(currentLevelIndex);
+
+    document.getElementById('level-display')
+    .textContent = currentLevelIndex + 1;
+
+    document.getElementById('target-number')
+    .textContent = levelData.targetCode;
+
+    currentRequestQueue = levelData.requests;
+
+    document.getElementById('push-card')
+    .classList.remove('active');
+
+    setTimeout(showNextNotification, 700);
+}
+
+function showNextNotification(){
+
+    if(
+        isGameOver ||
+        currentRequestQueue.length === 0 ||
+        timeLeft <= 0
+    ) return;
+
+    const nextReq = currentRequestQueue[0];
+
+    document.getElementById('push-location')
+    .textContent = nextReq.loc;
+
+    document.getElementById('push-number')
+    .textContent = nextReq.code;
+
+    document.getElementById('push-card')
+    .classList.add('active');
+}
+
+function handleResponse(isApproved){
+
+    if(
+        isAnimating ||
+        isGameOver ||
+        currentRequestQueue.length === 0
+    ) return;
+
+    isAnimating = true;
+
+    const currentReq = currentRequestQueue[0];
+
+    document.getElementById('push-card')
+    .classList.remove('active');
+
+    setTimeout(() => {
+
+        if(isApproved){
+
+            if(currentReq.isReal){
+
+                currentLevelIndex++;
+                isAnimating = false;
+                loadLevel();
+
+            } else {
+
+                triggerHack();
+            }
+
+        } else {
+
+            if(currentReq.isReal){
+
+                endGame(false, "SELF_LOCKOUT");
+
+            } else {
+
+                currentRequestQueue.shift();
+                isAnimating = false;
+                showNextNotification();
+            }
+        }
+
+    }, 350);
+}
+
+function triggerHack(){
+
+    document.getElementById('game-environment')
+    .classList.add('glitch-screen');
+
+    setTimeout(() => {
+
+        document.getElementById('game-environment')
+        .classList.remove('glitch-screen');
+
+        endGame(false, "HACKED");
+
+    }, 800);
+}
+
+function endGame(won, reason = ""){
+
+    isGameOver = true;
+
+    clearInterval(timerId);
+
+    document.getElementById('end-modal')
+    .classList.remove('hidden');
+
+    const title = document.getElementById('end-title');
+    const text = document.getElementById('end-text');
+    
+    // Moraleja universal que se añade al final de cada resultado
+    const moraleja = `<br><br><span style="color:var(--warning); font-weight:bold;">Moraleja:</span> El 2FA es una barrera poderosa, pero la última línea de defensa eres tú. Mantente alerta y nunca apruebes lo que no solicitaste.`;
+
+    if(won){
+
+        title.textContent = "ACCESO SEGURO";
+        title.style.color = "var(--primary)";
+
+        text.innerHTML =
+        `Bloqueaste los intentos falsos y protegiste la cuenta.<br><br>
+        La coincidencia de números evita que apruebes solicitudes fraudulentas por error.` + moraleja;
+
+    } else {
+
+        title.textContent = "SISTEMA COMPROMETIDO";
+        title.style.color = "var(--danger)";
+
+        if(reason === "HACKED"){
+
+            text.innerHTML =
+            `Aprobaste una solicitud falsa.<br><br>
+            El atacante ahora tiene acceso a la cuenta.` + moraleja;
+
+        }
+        else if(reason === "TIMEOUT"){
+
+            text.innerHTML =
+            `El tiempo terminó.<br><br>
+            Debes reaccionar rápido ante ataques automatizados.` + moraleja;
+
+        }
+        else{
+
+            text.innerHTML =
+            `Denegaste tu propio acceso.<br><br>
+            La seguridad también requiere precisión.` + moraleja;
+        }
+    }
+}
+
+function exitGame(){
+    window.location.href = "index.html";
+}
+</script>
+
+</body>
+</html>

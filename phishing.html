@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phishing Swipe</title>
+    <style>
+        /* ========================= */
+        /* WORLDHACK CYBER STYLE */
+        /* SOLO DISEÑO */
+        /* ========================= */
+
+        @import url('https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Quantico:wght@400;700&family=Tomorrow:wght@400;500;700&display=swap');
+
+        :root {
+            --bg: #050505;
+            --panel: rgba(15, 15, 15, .72);
+
+            --primary: #00ffcc;
+            --primary-soft: rgba(0, 255, 204, .15);
+
+            --danger: #ff0055;
+            --warning: #ffcc00;
+
+            --text: #ffffff;
+            --muted: rgba(255, 255, 255, .7);
+
+            --border: rgba(255, 255, 255, .08);
+
+            --shadow: 0 25px 60px rgba(0, 0, 0, .65);
+
+            --font-main: 'Tomorrow', sans-serif;
+            --font-sec: 'Quantico', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+
+            transition:
+                background-color .25s ease,
+                border-color .25s ease,
+                transform .2s ease,
+                box-shadow .25s ease,
+                opacity .25s ease;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+
+            width: 100%;
+            height: 100%;
+
+            overflow: hidden;
+
+            background:
+                radial-gradient(circle at top, rgba(0, 255, 204, .08), transparent 30%),
+                radial-gradient(circle at bottom right, rgba(0, 179, 255, .08), transparent 25%),
+                linear-gradient(135deg, #040404 0%, #07111f 100%);
+
+            color: var(--text);
+
+            font-family: 'PT Sans', sans-serif;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            position: relative;
+        }
+
+        /* GRID */
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px);
+
+            background-size: 40px 40px;
+
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+
+            pointer-events: none;
+        }
+
+        /* ROTATE */
+        #rotate-warning {
+            display: none;
+            position: absolute;
+            inset: 0;
+
+            background: #000;
+
+            z-index: 9999;
+
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+
+            text-align: center;
+
+            color: white;
+
+            font-family: var(--font-main);
+
+            font-size: 1.4rem;
+        }
+
+        @media (orientation:portrait) {
+
+            #rotate-warning {
+                display: flex;
+            }
+
+            #game-wrapper {
+                display: none !important;
+            }
+        }
+
+        /* WRAPPER */
+        #game-wrapper {
+            width: 100%;
+            max-width: 1000px;
+            height: 100%;
+
+            display: flex;
+            flex-direction: column;
+
+            padding: 18px;
+
+            position: relative;
+        }
+
+        /* STATUS */
+        #status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            padding: 18px 24px;
+
+            background: var(--panel);
+
+            backdrop-filter: blur(14px);
+
+            border: 1px solid rgba(0, 255, 204, .2);
+
+            border-radius: 22px;
+
+            box-shadow:
+                0 0 25px rgba(0, 255, 204, .08),
+                inset 0 0 20px rgba(255, 255, 255, .02);
+
+            font-family: var(--font-main);
+
+            letter-spacing: 1px;
+
+            z-index: 10;
+        }
+
+        #status-bar span {
+            color: var(--primary);
+            text-shadow: 0 0 12px rgba(0, 255, 204, .3);
+        }
+
+        .lives {
+            font-size: 1.2rem;
+        }
+
+        /* CARD AREA */
+        #card-area {
+            flex: 1;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            position: relative;
+
+            perspective: 1000px;
+        }
+
+        /* MESSAGE CARD */
+        .message-card {
+            position: absolute;
+
+            width: 90%;
+            max-width: 540px;
+
+            background: var(--panel);
+
+            backdrop-filter: blur(14px);
+
+            border: 1px solid rgba(0, 255, 204, .15);
+
+            border-radius: 28px;
+
+            padding: 30px;
+
+            display: flex;
+            flex-direction: column;
+
+            gap: 18px;
+
+            box-shadow:
+                0 0 30px rgba(0, 255, 204, .08),
+                0 20px 50px rgba(0, 0, 0, .6);
+
+            transition:
+                transform .4s ease,
+                opacity .4s ease;
+        }
+
+        /* HEADER */
+        .sender-header {
+            display: flex;
+            align-items: center;
+
+            gap: 14px;
+
+            padding-bottom: 14px;
+
+            border-bottom: 1px solid rgba(0, 255, 204, .12);
+
+            font-family: var(--font-main);
+
+            font-size: 1.2rem;
+
+            color: var(--primary);
+
+            text-shadow: 0 0 10px rgba(0, 255, 204, .25);
+        }
+
+        .icon-box {
+            width: 52px;
+            height: 52px;
+
+            border-radius: 16px;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            background:
+                linear-gradient(135deg,
+                    #00ffcc,
+                    #00b3ff);
+
+            color: #000;
+
+            font-size: 1.5rem;
+
+            box-shadow: 0 0 20px rgba(0, 255, 204, .25);
+        }
+
+        /* MESSAGE */
+        .message-text {
+            font-size: 1.08rem;
+
+            line-height: 1.7;
+
+            color: rgba(255, 255, 255, .82);
+        }
+
+        /* LINK */
+        .link-box {
+            background:
+                linear-gradient(145deg, #161616, #232323);
+
+            border: 1px solid rgba(0, 255, 204, .15);
+
+            border-radius: 18px;
+
+            padding: 16px;
+
+            font-family: var(--font-sec);
+
+            color: #00b3ff;
+
+            word-break: break-word;
+
+            box-shadow:
+                inset 0 0 12px rgba(255, 255, 255, .02);
+        }
+
+        /* SWIPES */
+        .swipe-left {
+            transform:
+                translateX(-150%) rotate(-15deg);
+
+            opacity: 0;
+        }
+
+        .swipe-right {
+            transform:
+                translateX(150%) rotate(15deg);
+
+            opacity: 0;
+        }
+
+        /* CONTROLS */
+        #controls {
+            display: flex;
+
+            gap: 18px;
+
+            justify-content: center;
+
+            padding: 12px 0;
+
+            z-index: 10;
+        }
+
+        /* BUTTONS */
+        .btn-action {
+            flex: 1;
+
+            max-width: 220px;
+
+            min-height: 70px;
+
+            border: none;
+
+            border-radius: 20px;
+
+            font-size: 1rem;
+
+            font-family: var(--font-main);
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            gap: 10px;
+
+            letter-spacing: 1px;
+
+            text-transform: uppercase;
+
+            transition: .15s ease;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-3px);
+        }
+
+        .btn-action:active {
+            transform: scale(.97);
+        }
+
+        .btn-phish {
+            background:
+                linear-gradient(180deg,
+                    #ff3d7a,
+                    #ff0055);
+
+            color: white;
+
+            box-shadow: 0 0 20px rgba(255, 0, 85, .25);
+        }
+
+        .btn-safe {
+            background:
+                linear-gradient(180deg,
+                    #00ffcc,
+                    #00b3ff);
+
+            color: #000;
+
+            box-shadow: 0 0 20px rgba(0, 255, 204, .25);
+        }
+
+        /* FEEDBACK */
+        #feedback-screen {
+            position: absolute;
+            inset: 0;
+
+            background: rgba(0, 0, 0, .88);
+
+            backdrop-filter: blur(8px);
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            padding: 20px;
+
+            text-align: center;
+
+            opacity: 0;
+            pointer-events: none;
+
+            transition: opacity .25s ease;
+
+            z-index: 50;
+        }
+
+        .stamp {
+            font-size: 3rem;
+
+            font-family: var(--font-main);
+
+            margin-bottom: 20px;
+
+            text-shadow: 0 0 18px currentColor;
+        }
+
+        .explanation {
+            max-width: 650px;
+
+            background: var(--panel);
+
+            border: 1px solid rgba(0, 255, 204, .15);
+
+            border-radius: 24px;
+
+            padding: 24px;
+
+            line-height: 1.7;
+
+            color: rgba(255, 255, 255, .82);
+
+            box-shadow:
+                0 0 25px rgba(0, 255, 204, .08);
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+
+            background: rgba(0, 0, 0, .88);
+
+            backdrop-filter: blur(8px);
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            padding: 20px;
+
+            z-index: 100;
+        }
+
+        .modal-card {
+            background: var(--panel);
+
+            backdrop-filter: blur(14px);
+
+            border: 1px solid rgba(0, 255, 204, .2);
+
+            border-radius: 28px;
+
+            padding: 36px;
+
+            max-width: 680px;
+
+            text-align: center;
+
+            box-shadow:
+                0 0 35px rgba(0, 255, 204, .12),
+                0 30px 70px rgba(0, 0, 0, .8);
+
+            animation: popIn .25s ease-out;
+        }
+
+        @keyframes popIn {
+
+            from {
+                transform: scale(.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-card h2 {
+            margin-top: 0;
+
+            font-family: var(--font-main);
+
+            font-size: 2rem;
+
+            color: var(--primary);
+
+            text-shadow: 0 0 15px rgba(0, 255, 204, .3);
+        }
+
+        .modal-card p {
+            font-size: 1.05rem;
+
+            line-height: 1.8;
+
+            color: rgba(255, 255, 255, .8);
+        }
+
+        /* START BTN */
+        .btn-start {
+            margin-top: 20px;
+
+            min-height: 60px;
+
+            padding: 0 40px;
+
+            border: none;
+
+            border-radius: 18px;
+
+            background:
+                linear-gradient(135deg,
+                    #00ffcc,
+                    #00b3ff);
+
+            color: #000;
+
+            font-family: var(--font-main);
+
+            font-size: 1rem;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            letter-spacing: 1px;
+
+            text-transform: uppercase;
+
+            box-shadow:
+                0 0 20px rgba(0, 255, 204, .25);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-start:active {
+            transform: scale(.97);
+        }
+
+        /* STATES */
+        .hidden {
+            display: none !important;
+        }
+
+        /* DAMAGE */
+        .shake {
+            animation: shake .4s;
+        }
+
+        @keyframes shake {
+
+            0% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-8px);
+            }
+
+            50% {
+                transform: translateX(8px);
+            }
+
+            75% {
+                transform: translateX(-8px);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width:950px) and (max-height:500px) {
+
+            #game-wrapper {
+                padding: 8px;
+            }
+
+            .message-card {
+                padding: 18px;
+            }
+
+            .message-text {
+                font-size: .9rem;
+            }
+
+            .link-box {
+                font-size: .8rem;
+            }
+
+            .btn-action {
+                min-height: 56px;
+                font-size: .8rem;
+            }
+
+            .modal-card {
+                padding: 20px;
+            }
+
+            .modal-card h2 {
+                font-size: 1.4rem;
+            }
+
+            .modal-card p {
+                font-size: .85rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="rotate-warning">Gira tu celular en horizontal 🔄</div>
+
+    <div id="game-wrapper">
+
+        <div id="status-bar">
+            <span>Puntos: <span id="score">0</span></span>
+            <span class="lives" id="lives">❤️❤️❤️</span>
+        </div>
+
+        <div id="card-area">
+            <div class="message-card" id="active-card">
+                <div class="sender-header">
+                    <span class="icon-box" id="card-icon">📱</span>
+                    <span id="card-sender">Cargando...</span>
+                </div>
+                <div class="message-text" id="card-message">Preparando sistema...</div>
+                <div class="link-box" id="card-link">...</div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <button class="btn-action btn-phish" onclick="makeChoice(true)">ES TRAMPA</button>
+            <button class="btn-action btn-safe" onclick="makeChoice(false)">SEGURO</button>
+        </div>
+
+        <!-- Feedback Overlay -->
+        <div id="feedback-screen">
+            <div class="stamp" id="fb-stamp"></div>
+            <div class="explanation" id="fb-text"></div>
+        </div>
+
+        <!-- Tutorial -->
+        <div class="modal-overlay" id="tutorial-modal">
+            <div class="modal-card">
+                <h2>¿Qué es el Phishing? 🎣</h2>
+                <p>
+                    Es una trampa digital. Los hackers se disfrazan de tus apps favoritas (juegos, redes sociales) para
+                    robar tus contraseñas metiéndote miedo o prometiendo regalos falsos.<br><br>
+                    <strong>Tu Misión:</strong> Lee el mensaje y revisa el enlace web. Envía a la trampa (🚩) los
+                    correos falsos y aprueba (✅) los oficiales. ¡Tienes 3 vidas!
+                </p>
+                <button class="btn-start" onclick="startGame()">INICIAR</button>
+            </div>
+        </div>
+
+        <!-- Pantalla Final -->
+        <div class="modal-overlay hidden" id="end-modal">
+            <div class="modal-card">
+                <h2 id="end-title">---</h2>
+                <p id="end-text">---</p>
+                <button class="btn-start" onclick="exitGame()">SALIR</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Datos de nivel adolescente
+        const scenarios = [
+            {
+                sender: "Discord Nitro", icon: "👾", isPhish: true,
+                msg: "¡Has sido seleccionado para 1 año de Discord Nitro gratis! Reclama tu regalo conectando tu cuenta aquí:",
+                link: "http://d1scord-nitro-gift.com/claim",
+                exp: "Nadie regala suscripciones de 1 año de la nada. El enlace dice 'd1scord' (con un 1). Es una trampa para robar tu cuenta."
+            },
+            {
+                sender: "TikTok Security", icon: "🎵", isPhish: true,
+                msg: "Tu cuenta será eliminada permanentemente en 1 hora por violar las normas. Verifica tu edad ahora para cancelar el baneo:",
+                link: "http://tiktok-safety-alert.info",
+                exp: "El phishing siempre usa el MIEDO ('eliminada en 1 hora'). Además, las páginas oficiales no usan dominios raros como '.info'."
+            },
+            {
+                sender: "Alerta de Google", icon: "🛡️", isPhish: false,
+                msg: "Iniciaste sesión en un dispositivo nuevo. Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, revisa tu seguridad:",
+                link: "https://myaccount.google.com/security",
+                exp: "Es un aviso real. El enlace es seguro (https) y va al dominio oficial exacto de google.com, sin presiones falsas."
+            },
+            {
+                sender: "Roblox Support", icon: "🧱", isPhish: true,
+                msg: "¡Generador de 10,000 Robux activado! Ingresa tu usuario y contraseña para transferir los fondos a tu perfil.",
+                link: "http://robux-free-generator.tk/login",
+                exp: "Los 'Generadores de monedas' (Robux, V-Bucks, COD Points) NO existen. Son páginas creadas exclusivamente para robar tus personajes."
+            },
+            {
+                sender: "Instagram", icon: "📸", isPhish: false,
+                msg: "Se ha solicitado un restablecimiento de contraseña para tu cuenta. Toca el botón para cambiarla:",
+                link: "https://instagram.com/accounts/password/reset",
+                exp: "Es un enlace legítimo. Está alojado en el dominio real de instagram.com y usa una conexión segura (https)."
+            }
+        ];
+
+        let queue = [];
+        let score = 0;
+        let lives = 3;
+        let isAnimating = false;
+
+        // Elementos DOM
+        const card = document.getElementById('active-card');
+        const cIcon = document.getElementById('card-icon');
+        const cSender = document.getElementById('card-sender');
+        const cMsg = document.getElementById('card-message');
+        const cLink = document.getElementById('card-link');
+
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+
+        const fbScreen = document.getElementById('feedback-screen');
+        const fbStamp = document.getElementById('fb-stamp');
+        const fbText = document.getElementById('fb-text');
+
+        function startGame() {
+            document.getElementById('tutorial-modal').classList.add('hidden');
+            queue = [...scenarios].sort(() => Math.random() - 0.5);
+            loadNextCard();
+        }
+
+        function loadNextCard() {
+            if (lives <= 0) {
+                gameOver(false);
+                return;
+            }
+            if (queue.length === 0) {
+                gameOver(true);
+                return;
+            }
+
+            const data = queue[0];
+            cIcon.textContent = data.icon;
+            cSender.textContent = data.sender;
+            cMsg.textContent = data.msg;
+            cLink.textContent = data.link;
+
+            // Restablecer posición
+            card.className = "message-card";
+        }
+
+        function makeChoice(userThinksPhish) {
+            if (isAnimating || queue.length === 0) return;
+            isAnimating = true;
+
+            const data = queue[0];
+            const isCorrect = (userThinksPhish === data.isPhish);
+
+            // Animar tarjeta saliendo de la pantalla
+            if (userThinksPhish) {
+                card.classList.add('swipe-left'); // Se va a la izquierda (Trampa)
+            } else {
+                card.classList.add('swipe-right'); // Se va a la derecha (Seguro)
+            }
+
+            if (isCorrect) {
+                score += 100;
+                scoreEl.textContent = score;
+                fbStamp.textContent = "¡CORRECTO! 🎯";
+                fbStamp.style.color = "#16a34a"; // verde
+            } else {
+                lives--;
+                updateLives();
+                document.getElementById('game-wrapper').classList.add('shake');
+                setTimeout(() => document.getElementById('game-wrapper').classList.remove('shake'), 400);
+
+                fbStamp.textContent = "¡ERROR! ❌";
+                fbStamp.style.color = "#dc2626"; // rojo
+            }
+
+            fbText.textContent = data.exp;
+
+            // Mostrar feedback
+            setTimeout(() => {
+                fbScreen.style.opacity = "1";
+                fbScreen.style.pointerEvents = "all";
+            }, 300); // Esperar a que la carta salga un poco
+
+            // Quitar feedback y cargar siguiente
+            setTimeout(() => {
+                fbScreen.style.opacity = "0";
+                fbScreen.style.pointerEvents = "none";
+                queue.shift();
+                loadNextCard();
+                isAnimating = false;
+            }, 3000);
+        }
+
+        function updateLives() {
+            let hearts = "";
+            for (let i = 0; i < lives; i++) hearts += "❤️";
+            for (let i = lives; i < 3; i++) hearts += "🖤";
+            livesEl.textContent = hearts;
+        }
+
+        function gameOver(win) {
+            const endModal = document.getElementById('end-modal');
+            const endTitle = document.getElementById('end-title');
+            const endText = document.getElementById('end-text');
+
+            endModal.classList.remove('hidden');
+
+            if (win) {
+                endTitle.textContent = "¡Sobreviviste! 🏆";
+                endTitle.style.color = "#4f46e5";
+                endText.innerHTML = `
+                    ¡Felicidades! Lograste identificar las trampas de los hackers.<br><br>
+                    <strong>Recuerda el truco ninja:</strong> El Phishing siempre intenta asustarte ("¡Te baneamos!") o emocionarte ("¡Monedas gratis!"). Respira, revisa cómo está escrito el enlace, y nunca pongas tus contraseñas en links que te lleguen de sorpresa.
+                `;
+            } else {
+                endTitle.textContent = "¡Cuenta Hackeada! ☠️";
+                endTitle.style.color = "#dc2626";
+                endText.innerHTML = `
+                    Perdiste todas tus vidas y caíste en la trampa de los estafadores.<br><br>
+                    <strong>La lección de hoy:</strong> Los hackers saben que nos gustan las cosas gratis y que nos asusta perder nuestras cuentas. Usan eso en nuestra contra. Fíjate siempre en la URL (el link); si tiene números raros o faltas de ortografía, es falso.
+                `;
+            }
+        }
+
+        function exitGame() {
+            window.location.href = "index.html";
+        }
+
+    </script>
+</body>
+
+</html>

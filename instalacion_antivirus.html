@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WorldHack OS: Security Defender</title>
+    <style>
+        /* Estética Realista: Entorno OS Oscuro */
+        :root {
+            --bg-desktop: #000000;
+            --bg-window: #1e1e1e;
+            --bg-sidebar: #252526;
+            --border-color: #333;
+            --accent-blue: #0078D4;
+            --accent-red: #f44336;
+            --accent-green: #4CAF50;
+            --accent-yellow: #ffb700;
+            --text-main: #cccccc;
+            --text-bright: #ffffff;
+            --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-desktop);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Alerta de orientación */
+        #rotate-warning {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #000;
+            z-index: 9999;
+            color: var(--accent-red);
+            font-weight: bold;
+            font-size: 1.5em;
+            text-align: center;
+            padding: 40px;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media (orientation: portrait) {
+            #rotate-warning { display: flex; }
+            #os-environment { display: none !important; }
+        }
+
+        /* Entorno de Escritorio */
+        #os-environment {
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230f111a"/><circle cx="50" cy="50" r="40" fill="none" stroke="%231a1d2e" stroke-width="2"/></svg>') center/cover;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Barra de Tareas */
+        #taskbar {
+            height: 40px;
+            background: rgba(20, 20, 25, 0.95);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+            z-index: 50;
+        }
+
+        .taskbar-brand { color: var(--text-bright); font-weight: bold; display: flex; align-items: center; gap: 10px;}
+        
+        #av-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent-red);
+            font-weight: bold;
+            animation: pulseText 1.5s infinite;
+        }
+
+        @keyframes pulseText { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Área de Trabajo (Split) */
+        #workspace {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100% - 40px);
+        }
+
+        /* Ventana de Descargas */
+        #downloads-window {
+            flex: 1.5;
+            background: var(--bg-window);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            overflow: hidden;
+        }
+
+        .window-header {
+            background: #2d2d30;
+            padding: 10px 15px;
+            font-size: 13px;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #file-grid {
+            flex: 1;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            overflow-y: auto;
+            align-content: flex-start;
+        }
+
+        /* Archivos (UI) */
+        .file-item {
+            background: #2a2a2d;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .file-icon { font-size: 2.5em; margin-bottom: 5px; pointer-events: none;}
+        .file-name { font-size: 11px; word-break: break-all; color: var(--text-bright); pointer-events: none;}
+
+        /* Temporizador de Ejecución (Para Malware) */
+        .execution-bar {
+            width: 100%;
+            height: 4px;
+            background: #444;
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .execution-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-red);
+        }
+
+        .malware .execution-bar { display: block; }
+        .malware { border-color: var(--accent-red) !important; background: rgba(244, 67, 54, 0.1); }
+        
+        /* Panel del Antivirus (Derecha) */
+        #security-center {
+            flex: 1;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+
+        .av-shield-icon {
+            font-size: 4em;
+            text-align: center;
+            margin-bottom: 15px;
+            filter: grayscale(1);
+            opacity: 0.5;
+            transition: all 0.5s;
+        }
+
+        .av-active .av-shield-icon {
+            filter: grayscale(0);
+            opacity: 1;
+            text-shadow: 0 0 30px var(--accent-green);
+        }
+
+        #btn-install-av {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: auto;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(0, 120, 212, 0.4);
+            transition: transform 0.1s;
+        }
+
+        #btn-install-av:active { transform: scale(0.95); }
+
+        /* Rayo Laser del AV */
+        .av-laser {
+            position: absolute;
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            z-index: 100;
+            pointer-events: none;
+            transform-origin: left center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        /* Modales y Overlays */
+        .overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 200;
+        }
+
+        .modal {
+            background: var(--bg-window); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 30px; max-width: 600px; width: 90%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8); text-align: center;
+            max-height: 95vh; overflow-y: auto;
+        }
+
+        .modal h2 { margin-top: 0; color: var(--text-bright); font-size: 24px; text-transform: uppercase;}
+        .modal p { font-size: 15px; line-height: 1.5; color: #ccc; text-align: left; margin-bottom: 25px; }
+
+        .btn-action {
+            background: var(--text-bright); color: var(--bg-desktop); border: none;
+            padding: 12px 30px; border-radius: 4px; font-size: 15px; font-weight: bold;
+            cursor: pointer; transition: opacity 0.2s; width: 100%; margin-bottom: 10px;
+        }
+        .btn-action:active { opacity: 0.8; }
+        
+        .btn-danger { background: var(--accent-red); color: white; }
+        .btn-safe { background: var(--accent-green); color: white; }
+
+        .hidden { display: none !important; }
+
+        /* Efecto Hackeo */
+        .glitch-screen {
+            animation: glitch 0.2s infinite;
+            filter: sepia(1) hue-rotate(300deg) saturate(5);
+        }
+        @keyframes glitch {
+            0% { transform: translate(2px, 2px); }
+            50% { transform: translate(-2px, -2px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* Caja de Resaltado (para conceptos y moralejas) */
+        .highlight-box {
+            background: rgba(0, 120, 212, 0.1);
+            border-left: 4px solid var(--accent-blue);
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        .moral-box {
+            background: rgba(255, 183, 0, 0.1);
+            border-left: 4px solid var(--accent-yellow);
+            padding: 15px;
+            margin-bottom: 20px;
+            color: var(--accent-yellow);
+            font-weight: bold;
+            text-align: left;
+            font-size: 16px;
+        }
+
+        /* ================================================== */
+        /* OPTIMIZACIÓN EXTREMA PARA MÓVILES EN HORIZONTAL   */
+        /* ================================================== */
+        @media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+            
+            #taskbar { height: 30px; padding: 0 10px; font-size: 11px; }
+            #workspace { padding: 5px; gap: 5px; height: calc(100% - 30px); flex-direction: row; }
+            
+            #downloads-window { flex: 1.8; border-radius: 6px; }
+            #security-center { flex: 1; padding: 10px; border-radius: 6px; justify-content: center; align-items: center; }
+            
+            .window-header { padding: 5px 10px; font-size: 11px; }
+            #file-grid { padding: 5px; gap: 5px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+            
+            .file-item { padding: 5px; border-radius: 4px;}
+            .file-icon { font-size: 1.8em; margin-bottom: 2px; }
+            .file-name { font-size: 9px; line-height: 1.1; }
+            
+            .av-shield-icon { font-size: 2.5em; margin-bottom: 5px; }
+            #security-center h3 { font-size: 13px; margin-bottom: 5px; }
+            #av-text { font-size: 10px; margin-bottom: 5px; line-height: 1.2; text-align: center;}
+            #btn-install-av { padding: 8px; font-size: 11px; margin-top: 5px; width: 100%;}
+            
+            /* Ajuste de Modales */
+            .modal { padding: 15px; max-width: 95%; max-height: 95vh; overflow-y: auto; border-radius: 8px; }
+            .modal h2 { font-size: 16px; margin-bottom: 10px; }
+            .modal p { font-size: 12px; margin-bottom: 15px; line-height: 1.3; }
+            .highlight-box, .moral-box { padding: 8px 12px; margin-bottom: 10px; font-size: 11px; border-left-width: 3px; }
+            .btn-action { padding: 8px 15px; font-size: 11px; margin-bottom: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="rotate-warning">
+        <div>⚠️ GIRA TU DISPOSITIVO</div>
+        <div style="font-size: 0.5em; margin-top: 10px; font-weight: normal;">El simulador OS requiere modo horizontal.</div>
+    </div>
+
+    <div id="os-environment">
+        
+        <div id="taskbar">
+            <div class="taskbar-brand">💻 Mi PC</div>
+            <div id="av-status">⚠️ Sistema Vulnerable</div>
+        </div>
+
+        <div id="workspace">
+            <div id="downloads-window">
+                <div class="window-header">
+                    <span>📁 Descargas de Internet</span>
+                    <span id="download-count">Descargando archivos...</span>
+                </div>
+                <div id="file-grid">
+                    </div>
+            </div>
+
+            <div id="security-center">
+                <h3 style="margin-top: 0; text-align: center; color: var(--text-bright);">Security Defender</h3>
+                <div class="av-shield-icon" id="shield-icon">🛡️</div>
+                <p style="font-size: 13px; text-align: center; color: #888;" id="av-text">
+                    La protección está desactivada. Tu equipo es vulnerable a virus y ataques.
+                </p>
+                <button id="btn-install-av" onclick="installAV()">Instalar Antivirus</button>
+            </div>
+        </div>
+
+        <div class="av-laser" id="av-laser"></div>
+
+        <div class="overlay" id="tutorial-modal">
+            <div class="modal" style="border-color: var(--accent-blue); border-width: 2px;">
+                <h2 style="color: var(--accent-blue);">¿Qué es un Antivirus?</h2>
+                
+                <div class="highlight-box">
+                    <p style="margin: 0; color: var(--text-bright);">
+                        Es como el <strong>guardaespaldas de tu dispositivo</strong>. Su trabajo es vigilar la "puerta de entrada" (tus descargas y el internet) para detectar y destruir los archivos venenosos (malware) antes de que infecten tu sistema.
+                    </p>
+                </div>
+
+                <p>
+                    <strong>TU MISIÓN:</strong><br>
+                    Estás descargando archivos de un sitio web no muy confiable. Como (aún) no tienes antivirus, los <strong style="color: var(--accent-red);">archivos infectados (rojos)</strong> entrarán sin problema.<br><br>
+                    Si su barra de tiempo se llena, se ejecutarán y hackearán tu PC.<br>
+                    <strong>Tócalos rápido para eliminarlos</strong> a mano, ¡y no olvides instalar tu guardaespaldas en el panel derecho lo antes posible!
+                </p>
+                <button class="btn-action" onclick="startGame()">Comenzar Descarga</button>
+            </div>
+        </div>
+
+        <div class="overlay hidden" id="decision-modal">
+            <div class="modal" style="border-color: var(--accent-yellow); border-width: 2px;">
+                <h2 style="color: var(--accent-yellow);">⚠️ AMENAZA BLOQUEADA</h2>
+                <p>
+                    Tu Antivirus ha puesto en cuarentena el siguiente archivo porque es peligroso:<br>
+                    <code style="background: #111; padding: 5px; display: block; margin: 10px 0; color: #fff;">Generador_Robux_Gratis_2026.exe</code><br>
+                    <strong>Motivo:</strong> Posible virus diseñado para robar tus contraseñas.<br><br>
+                    ¿Qué deseas hacer?
+                </p>
+                <button class="btn-action btn-danger" onclick="executeDecision(false)">Desactivar el Antivirus y Abrirlo de todos modos</button>
+                <button class="btn-action btn-safe" onclick="executeDecision(true)">Hacer caso y Eliminar el Archivo</button>
+            </div>
+        </div>
+
+        <div class="overlay hidden" id="end-modal">
+            <div class="modal" id="end-box">
+                <h2 id="end-title">---</h2>
+                <p id="end-text" style="margin-bottom: 10px;">---</p>
+                
+                <div class="moral-box" id="moral-text">
+                    </div>
+
+                <button class="btn-action" style="background: var(--text-bright); color: #000;" onclick="exitGame()">Salir de la Simulación</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE ARCHIVOS ---
+        const safeFiles = [
+            { name: "foto_perfil.png", icon: "🖼️" },
+            { name: "tarea_historia.docx", icon: "📄" },
+            { name: "musica_mix.zip", icon: "📦" },
+            { name: "apuntes_clase.pdf", icon: "📚" },
+            { name: "juego_oficial.exe", icon: "🎮" }
+        ];
+
+        const malwareFiles = [
+            { name: "crack_juego_gratis.exe", icon: "☠️" },
+            { name: "virus_invisible.bat", icon: "🦇" },
+            { name: "barras_de_publicidad.msi", icon: "🕷️" },
+            { name: "destructor_de_sistema.vbs", icon: "💣" }
+        ];
+
+        // Estado del Juego
+        let isPlaying = false;
+        let isAVInstalled = false;
+        let fileSpawnerId = null;
+        let activeMalwares = [];
+        let spawnRate = 1500; // ms
+        let filesSpawned = 0;
+
+        // Referencias DOM
+        const fileGrid = document.getElementById('file-grid');
+        const avStatus = document.getElementById('av-status');
+        const securityCenter = document.getElementById('security-center');
+        const shieldIcon = document.getElementById('shield-icon');
+        const avText = document.getElementById('av-text');
+        const btnInstallAV = document.getElementById('btn-install-av');
+        const avLaser = document.getElementById('av-laser');
+        
+        const tutorialModal = document.getElementById('tutorial-modal');
+        const decisionModal = document.getElementById('decision-modal');
+        const endModal = document.getElementById('end-modal');
+        const endTitle = document.getElementById('end-title');
+        const endText = document.getElementById('end-text');
+        const moralText = document.getElementById('moral-text');
+        const osEnvironment = document.getElementById('os-environment');
+
+        function startGame() {
+            tutorialModal.classList.add('hidden');
+            isPlaying = true;
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+            scheduleSpawn();
+        }
+
+        // --- SISTEMA DE SPAWN ---
+        function scheduleSpawn() {
+            if (!isPlaying) return;
+            
+            spawnFile();
+            filesSpawned++;
+
+            // Dificultad progresiva: Más rápido si no hay AV
+            if (!isAVInstalled) {
+                spawnRate = Math.max(500, spawnRate - 100); 
+            } else {
+                spawnRate = 800; // Constante con AV
+            }
+
+            // Disparar el evento final de decisión después de instalar AV y procesar algunos archivos
+            if (isAVInstalled && filesSpawned > 15) {
+                triggerFinalDecision();
+                return;
+            }
+
+            fileSpawnerId = setTimeout(scheduleSpawn, spawnRate);
+        }
+
+        function spawnFile() {
+            const isMalware = Math.random() < 0.4;
+            const dataTemplate = isMalware 
+                ? malwareFiles[Math.floor(Math.random() * malwareFiles.length)]
+                : safeFiles[Math.floor(Math.random() * safeFiles.length)];
+
+            const el = document.createElement('div');
+            el.className = `file-item ${isMalware ? 'malware' : ''}`;
+            
+            const uid = Math.floor(Math.random() * 1000);
+            const fileName = isMalware ? dataTemplate.name : `${uid}_${dataTemplate.name}`;
+
+            el.innerHTML = `
+                <div class="file-icon">${dataTemplate.icon}</div>
+                <div class="file-name">${fileName}</div>
+                <div class="execution-bar"><div class="execution-fill"></div></div>
+            `;
+
+            el.addEventListener('mousedown', () => handleFileTap(el, isMalware));
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); handleFileTap(el, isMalware); });
+
+            fileGrid.appendChild(el);
+
+            if (isMalware) {
+                const malObj = {
+                    element: el,
+                    fillElement: el.querySelector('.execution-fill'),
+                    progress: 0,
+                    fuseTime: 3.5 // Segundos para ejecutarse
+                };
+                activeMalwares.push(malObj);
+
+                if (isAVInstalled) {
+                    setTimeout(() => autoDestroyMalware(malObj), 200);
+                }
+            }
+
+            fileGrid.scrollTop = fileGrid.scrollHeight;
+        }
+
+        // --- INTERACCIÓN MANUAL (Sin AV) ---
+        function handleFileTap(element, isMalware) {
+            if (!isPlaying || isAVInstalled) return; 
+
+            if (isMalware) {
+                element.remove();
+                activeMalwares = activeMalwares.filter(m => m.element !== element);
+                if(navigator.vibrate) navigator.vibrate(20);
+            }
+        }
+
+        // --- ANTIVIRUS LOGIC ---
+        function installAV() {
+            if (isAVInstalled) return;
+            
+            isAVInstalled = true;
+            btnInstallAV.disabled = true;
+            btnInstallAV.textContent = "Antivirus Activo";
+            btnInstallAV.style.background = "var(--accent-green)";
+            
+            avStatus.innerHTML = "🛡️ Protección Activa";
+            avStatus.style.color = "var(--accent-green)";
+            avStatus.style.animation = "none";
+
+            securityCenter.classList.add('av-active');
+            avText.textContent = "El guardaespaldas está escaneando los archivos entrantes y destruyendo virus automáticamente.";
+            
+            activeMalwares.forEach(m => autoDestroyMalware(m));
+        }
+
+        function autoDestroyMalware(malwareObj) {
+            if (!isPlaying || !document.body.contains(malwareObj.element)) return;
+
+            const shieldRect = shieldIcon.getBoundingClientRect();
+            const malRect = malwareObj.element.getBoundingClientRect();
+
+            const startX = shieldRect.left + shieldRect.width / 2;
+            const startY = shieldRect.top + shieldRect.height / 2;
+            const endX = malRect.left + malRect.width / 2;
+            const endY = malRect.top + malRect.height / 2;
+
+            const length = Math.hypot(endX - startX, endY - startY);
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+
+            avLaser.style.left = startX + 'px';
+            avLaser.style.top = startY + 'px';
+            avLaser.style.width = length + 'px';
+            avLaser.style.height = '4px';
+            avLaser.style.transform = `rotate(${angle}deg)`;
+            avLaser.style.opacity = 1;
+
+            setTimeout(() => {
+                avLaser.style.opacity = 0;
+                malwareObj.element.style.transform = "scale(0)";
+                setTimeout(() => {
+                    malwareObj.element.remove();
+                    activeMalwares = activeMalwares.filter(m => m !== malwareObj);
+                }, 200);
+            }, 150);
+        }
+
+        // --- GAME LOOP (Timers de Malware) ---
+        let lastFrameTime = 0;
+        function gameLoop(timestamp) {
+            if (!isPlaying) return;
+
+            const dt = (timestamp - lastFrameTime) / 1000;
+            lastFrameTime = timestamp;
+
+            for (let i = activeMalwares.length - 1; i >= 0; i--) {
+                let m = activeMalwares[i];
+                if (!isAVInstalled) {
+                    m.progress += dt;
+                    let percent = (m.progress / m.fuseTime) * 100;
+                    m.fillElement.style.width = Math.min(percent, 100) + "%";
+
+                    if (m.progress >= m.fuseTime) {
+                        triggerHack();
+                        return;
+                    }
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- EVENTO FINAL (Decisión del Usuario) ---
+        function triggerFinalDecision() {
+            isPlaying = false;
+            clearTimeout(fileSpawnerId);
+            decisionModal.classList.remove('hidden');
+        }
+
+        function executeDecision(choseSafe) {
+            decisionModal.classList.add('hidden');
+            
+            if (choseSafe) {
+                endGame(true);
+            } else {
+                triggerHack(true);
+            }
+        }
+
+        function triggerHack(userCaused = false) {
+            isPlaying = false;
+            clearTimeout(fileSpawnerId);
+            
+            osEnvironment.classList.add('glitch-screen');
+            if(navigator.vibrate) navigator.vibrate([200, 100, 300, 100, 500]);
+
+            setTimeout(() => {
+                osEnvironment.classList.remove('glitch-screen');
+                endGame(false, userCaused);
+            }, 1000);
+        }
+
+        function endGame(won, userCaused = false) {
+            endModal.classList.remove('hidden');
+            
+            if (won) {
+                endTitle.textContent = "¡SISTEMA PROTEGIDO!";
+                endTitle.style.color = "var(--accent-green)";
+                document.getElementById('end-box').style.borderColor = "var(--accent-green)";
+                
+                endText.innerHTML = `Le hiciste caso al Antivirus y eliminaste el archivo peligroso.`;
+                
+                moralText.innerHTML = `
+                    LA MORALEJA: Un antivirus te salva de casi todos los ataques automáticos, pero <strong>tú eres la última línea de defensa.</strong><br><br>
+                    El mejor guardaespaldas del mundo no sirve de nada si tú mismo le abres la puerta al ladrón.
+                `;
+            } else {
+                endTitle.textContent = "TE HAN HACKEADO";
+                endTitle.style.color = "var(--accent-red)";
+                document.getElementById('end-box').style.borderColor = "var(--accent-red)";
+                
+                if (userCaused) {
+                    endText.innerHTML = `El antivirus te advirtió que el archivo era un virus, pero <strong>decidiste ignorarlo por la emoción de conseguir algo gratis</strong>.`;
+                    
+                    moralText.innerHTML = `
+                        LA MORALEJA: Los hackers saben que nos gustan las cosas gratis (como juegos piratas o monedas infinitas). Disfrazan sus virus ahí para que <strong>tú mismo desactives tu protección.</strong><br><br>
+                        Hazle caso a tu antivirus, no a la avaricia.
+                    `;
+                } else {
+                    endText.innerHTML = `Los archivos infectados llenaron tu computadora más rápido de lo que podías borrarlos con el dedo.`;
+                    
+                    moralText.innerHTML = `
+                        LA MORALEJA: Andar por internet sin un antivirus activo es como dejar la puerta de tu casa abierta de par en par. <br><br>
+                        Por más rápido que seas, los virus entran a la velocidad de la luz. <strong>¡Siempre ten tu protección activada!</strong>
+                    `;
+                }
+            }
+        }
+
+        function exitGame() {
+            document.body.style.opacity = '0';
+            setTimeout(() => {
+                window.location.href = "index.html";
+            }, 500);
+        }
+    </script>
+</body>
+</html>
