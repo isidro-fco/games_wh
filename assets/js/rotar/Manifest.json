@@ -1,0 +1,17 @@
+{
+  "name": "WorldHack Perception",
+  "short_name": "WorldHack",
+  "description": "WorldHack – Pantalla completa",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/assets/img/logo Juego.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}
